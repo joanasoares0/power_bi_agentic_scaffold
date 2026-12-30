@@ -98,7 +98,7 @@ Defaults, to be changed as needed.
 | **Editing files with Desktop open** | No: close Desktop first <or: save, edit, reload, confirm> |
 | **Branches and commits** | <pattern of names and messages> |
 | **Development workspace** | <name>. May be overwritten without asking: <yes / no> |
-| **CI/CD** | <how changes reach each environment: Power BI deployment pipelines / `fabric-cicd` with `src/parameter.yml` / Azure DevOps or GitHub pipelines / manual publishing>, and how parameter values change per environment |
+| **CI/CD** | <option 1, 2, 3 or 4 of "CI/CD options" in `README.md`, a combination, or manual publishing>. Tool: <deployment pipelines / Git integration / `fabric-cicd` / Fabric APIs>. Values per environment: <deployment rules / `src/parameter.yml` / variable library / none> |
 | **BPA rules** | <rules in `scripts/bpa/` changed or disabled, and why> |
 | **Who approves** | Definitions: <name> · Design: <name> · Pull requests: <name> |
 

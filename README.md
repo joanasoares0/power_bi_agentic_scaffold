@@ -98,17 +98,29 @@ Some tasks, such as designing report pages, rely on Microsoft's own skills. They
 - `pr-validation.yml` chains them: BPA → deploy and refresh → tests. **It deploys to the development workspace** on every non-draft pull request to `main` that changes `src/`.
 - `copilot-setup-steps.yml` prepares the environment for the GitHub Copilot cloud agent.
 
+**BPA tools:** Tabular Editor and FAB Inspector are not in this repository. `bpa.ps1` downloads them to `scripts/bpa/_tools/` (about 50 MB) the first time it runs, so that run needs internet access. The folder is in `.gitignore`: do not commit it. To update the tools, delete the folder and run the script again.
+
 The scripts and workflows are generic examples of what is possible. Adapt them and test them on your side before relying on them.
 
 ### CI/CD options
 
-This scaffold does not impose a deployment process. Each team chooses its own, for example:
+This scaffold does not impose a deployment process. Microsoft describes [four options](https://learn.microsoft.com/fabric/cicd/manage-deployment), and many teams combine them:
 
-| Option | How parameter values change per environment | What you need from here |
-| --- | --- | --- |
-| **Power BI deployment pipelines:** publish to the development workspace, then promote it in the service | [Deployment rules](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/create-rules) in the pipeline, over the parameters defined in Power BI Desktop | Nothing, or only `deploy.py` for the development workspace. Delete `src/parameter.yml` |
-| **`fabric-cicd`** (`scripts/deploy.py`) | [`src/parameter.yml`](src/parameter.yml). The example replaces the value of a parameter called `Environment` ([documentation](https://microsoft.github.io/fabric-cicd/latest/how_to/parameterization/)) | `deploy.py`, `src/parameter.yml` and the workflows |
-| **Azure DevOps pipelines** | Depends on what the pipeline runs: `src/parameter.yml` if it calls `deploy.py` | The scripts, called from your own pipeline. Delete `.github/workflows/` |
+| Option | How it works | How values change per environment | Best for |
+| --- | --- | --- | --- |
+| [**1. One Git branch per stage**](https://learn.microsoft.com/fabric/cicd/manage-deployment#option-1---definition-based-deployments-from-per-stage-git-branches) | Dev, Test and Prod each have a branch, and pull requests promote changes between them. Deployed with [Git integration](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration), `fabric-cicd` or the Fabric APIs | Definitions per stage, variable library, or `parameter.yml` with `fabric-cicd` | Git as the source of truth, with review at each stage |
+| [**2. One release commit for all stages**](https://learn.microsoft.com/fabric/cicd/manage-deployment#option-2---definition-based-deployments-from-a-shared-release-commit) | A release tag on `main` triggers a GitHub Actions or Azure DevOps pipeline: the same commit goes to Test and, once approved, to Prod | `parameter.yml` with `fabric-cicd`, custom scripts, or variable library | One tested version for every stage |
+| [**3. Deployment pipelines**](https://learn.microsoft.com/fabric/cicd/manage-deployment#option-3---deploy-using-fabric-deployment-pipelines) | Publish to the Dev workspace, then promote from workspace to workspace in the Power BI / Fabric service, or [through its APIs](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines) | [Deployment rules](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/create-rules) over data sources and the parameters defined in Power BI Desktop | Low-code, with no external pipelines |
+| [**4. ISVs with many customers**](https://learn.microsoft.com/fabric/cicd/manage-deployment#option-4---cicd-for-isvs-in-fabric-managing-multiple-customerssolutions) | Option 2, with one Prod workspace per customer | Parameters per customer | Software vendors |
+
+What to keep from this scaffold:
+
+- **You deploy with `fabric-cicd`** (possible in options 1, 2 and 4): keep `scripts/deploy.py`. Keep [`src/parameter.yml`](src/parameter.yml) only if values change between environments. The example replaces a parameter called `Environment` ([documentation](https://microsoft.github.io/fabric-cicd/latest/how_to/parameterization/)).
+- **You do not** (e.g. option 3): delete `src/parameter.yml`. `deploy.py` is only useful to publish to the Dev workspace.
+- **You use Azure DevOps:** delete `.github/workflows/` and call the scripts from your own pipeline. See the [Azure DevOps tutorial](https://learn.microsoft.com/fabric/cicd/tutorial-fabric-cicd-azure-devops) and [build pipelines for PBIP](https://learn.microsoft.com/power-bi/developer/projects/projects-build-pipelines).
+- **The workflows included here deploy to Dev only.** Test and Prod are up to you.
+
+`scaffold-setup` asks which option the team chose, records it in `CONVENTIONS.md` and removes what is not needed.
 
 ### MCP servers
 

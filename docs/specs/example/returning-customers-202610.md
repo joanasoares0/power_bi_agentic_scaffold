@@ -39,7 +39,7 @@ None.
 
 Added visible `Sales[# Returning Customers] = [# Customers (w/ Sales)] - [# New Customers]`, with integer format `#,##0`, no display folder and a description of its complementary definition and inherited filter scope. Existing measures, assertions, functions, data sources, schema, relationships and report definitions are unchanged.
 
-Saved to local TMDL and deployed with `python .\scripts\deploy.py` to `RR - PBI Factory {dev}`, semantic model `sales` (`7bcdd4c9-3584-4dd7-9268-c5b15cbba485`). The script also republished the unchanged `sales-overview` report. `python .\scripts\refresh.py` completed successfully. Live measure metadata is Ready, Int64 and matches the requested visibility, format, description and empty display folder.
+Saved to local TMDL and deployed with `python .\scripts\deploy.py` to `WORKSPACE_DEV`, semantic model `sales` (`7bcdd4c9-3584-4dd7-9268-c5b15cbba485`). The script also republished the unchanged `sales-overview` report. `python .\scripts\refresh.py` completed successfully. Live measure metadata is Ready, Int64 and matches the requested visibility, format, description and empty display folder.
 
 `python .\scripts\test-data.py` returned boolean true for all 36 `Tests.Run` assertions, including the original four. The 32 added assertions cover the required classifications, confirmed historical purchases, multiple sale rows, same-day purchases, period and non-contiguous totals, blank versus zero and reconciliation at date/month/customer/category-brand rows and totals. Customer 215446 on 2018-06-25 supplies a verified two-row returning-customer fixture with an earlier purchase on 2017-07-12.
 

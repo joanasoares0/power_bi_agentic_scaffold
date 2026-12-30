@@ -354,7 +354,7 @@ No incremental-refresh policy or refresh schedule is present in the inspected mo
 
 The star schema and hidden relationship keys follow the team structure rules. The returning-customer measure follows existing customer-measure naming and placement. Visible numeric fields such as Product.Unit Price, Product.Unit Cost, Product.Weight, Sales.Exchange Rate and Store.Square Meters do not have corresponding explicit measures and hidden base columns. No unrelated objects were renamed or changed to address these deviations.
 
-The original documentation inspection was offline. The returning-customer implementation was subsequently loaded locally, deployed to `RR - PBI Factory {dev}`, refreshed and tested on 2026-10-30. Its live metadata reports Ready, Int64, visible, format `#,##0` and a populated description. Key uniqueness, inferred Age type and deployed security were not tested in this change. The diagram describes declared relationships, not tested referential integrity. The original company-context file is unavailable, so company-specific revenue and fiscal definitions remain unconfirmed.
+The original documentation inspection was offline. The returning-customer implementation was subsequently loaded locally, deployed to `WORKSPACE_DEV`, refreshed and tested on 2026-10-30. Its live metadata reports Ready, Int64, visible, format `#,##0` and a populated description. Key uniqueness, inferred Age type and deployed security were not tested in this change. The diagram describes declared relationships, not tested referential integrity. The original company-context file is unavailable, so company-specific revenue and fiscal definitions remain unconfirmed.
 
 ## Customer Classification Tests
 

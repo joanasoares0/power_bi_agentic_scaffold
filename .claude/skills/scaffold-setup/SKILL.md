@@ -50,7 +50,7 @@ If `AGENTS.md` already exists, this is a **resumed setup**: show what is done an
 | **6. Privacy and security** | Is there personal data? Which law applies? Minimum group size? Row-level security? Is the repository public? | Golden rules, `.gitignore`, what may go in bronze |
 | **7. Business rules** | Is there a briefing, a transcript or a document? If so, use `transcript-to-minutes` instead of asking for definitions one by one | `AGENTS.md` |
 | **8. Report** | Brand, pages, audiences, common filters | `AGENTS.md`, `report-theme` |
-| **9. Quality and delivery** | Data tests? Which environments? Which CI/CD: Power BI deployment pipelines, `fabric-cicd`, Azure DevOps or GitHub pipelines, or manual publishing? Where do parameter values change per environment? None is mandatory: see "CI/CD options" in `README.md` | `CONVENTIONS.md`, `scripts/`, `src/parameter.yml`, `.github/workflows/` |
+| **9. Quality and delivery** | Data tests? Which environments? Which CI/CD option (see block 9 below)? | `CONVENTIONS.md`, `scripts/`, `src/parameter.yml`, `.github/workflows/` |
 
 ### Block 5: settle the BPA rules before building
 
@@ -70,6 +70,23 @@ The rules in `scripts/bpa/` came from another project, and some contradict the s
 - Only include the rows that really conflict with the answers already given.
 - Record each decision in `CONVENTIONS.md`, row "BPA rules", with the reason. Apply it in Step 4, in the rule **and** in `model-audit` if it has the same check.
 - Changing a rule here is a team decision about its standard. It is never a way to get past an error later.
+
+### Block 9: choose the CI/CD
+
+None is mandatory. Show the four options in "CI/CD options" of `README.md`, plus manual publishing, and ask:
+
+1. Which option, or combination?
+2. Which tool deploys: deployment pipelines, Git integration, `fabric-cicd` or the Fabric APIs? From GitHub, Azure DevOps or neither?
+3. Which values change between environments, and where: deployment rules, `src/parameter.yml` or a variable library?
+
+Then, with the answers:
+
+- **Record the choice** in `CONVENTIONS.md`, row "CI/CD".
+- **`src/parameter.yml`:** it only works with `fabric-cicd`. Put it in the plan as **Remove** if the team does not deploy with `fabric-cicd`, or if no value changes between environments. Otherwise, adapt it.
+- **`deploy.py`, `refresh.py` and `.github/workflows/`:** in the plan, remove those the choice makes unnecessary. If `deploy.yml` goes, `pr-validation.yml` must be adapted or removed: it calls it.
+- **If the team has not decided:** record it as open, and remove nothing.
+
+The removals follow Step 4: listed, confirmed and only then deleted.
 
 ## Step 3: propose the plan
 
@@ -93,7 +110,7 @@ Go through every item:
 | `model-documentation` | There is a handover, or documentation is required | Sections, language |
 | `scripts/bpa/` | Someone can run Windows, or CI uses a Windows runner | The rules settled in block 5 |
 | `deploy.py`, `refresh.py` | Deploying from code to Fabric | Item types, workspace, authentication |
-| `src/parameter.yml` | Optional. Only if the team deploys with `fabric-cicd` **and** values change between environments. With Power BI deployment pipelines, deployment rules do this: remove the file | Parameter names and the value per environment. The keys (`DEV`, `PRD`) must match `ENVIRONMENT` in `.env` and in the workflows. No secrets |
+| `src/parameter.yml` | Optional. The team deploys with `fabric-cicd` **and** values change between environments. If not, remove it (block 9) | Parameter names and the value per environment. The keys (`DEV`, `PRD`) must match `ENVIRONMENT` in `.env` and in the workflows. No secrets |
 | `test-data.py` | The model has a `Tests.Run` function. Optional | The function name and how results are read |
 | `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`: ask whether the team wants that |
 | `docs/` and `context/` templates | Always | Sections, language |
