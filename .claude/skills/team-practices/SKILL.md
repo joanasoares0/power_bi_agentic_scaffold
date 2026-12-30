@@ -23,7 +23,8 @@ Power BI work starts from a reviewed spec, is built within the team rules, is pr
 
 | Work | Skill |
 |---|---|
-| Meeting transcript → approved rules | `transcript-to-minutes` |
+| Adapt this scaffold to the project | `scaffold-setup` |
+| Meeting transcript, briefing or document → approved rules | `transcript-to-minutes` |
 | Metric definitions, catalog, traceability | `bus-matrix` |
 | Tables, relationships, columns, security, sources | `data-modeling` |
 | Calendar table | `calendar-table` |
@@ -44,7 +45,7 @@ The skills marked (Microsoft) are installed separately: see [microsoft-skills](.
 
 Do this once, before the first table, measure or page.
 
-- [ ] **1.** If `AGENTS.md` or `CONVENTIONS.md` does not exist, propose creating it from the template.
+- [ ] **1.** If `AGENTS.md` or `CONVENTIONS.md` does not exist, propose running `scaffold-setup`, or creating it from the template.
 - [ ] **2. Ask the kickoff decisions** in `CONVENTIONS.md`, one at a time, with the options and what each implies:
   - **K1** Will the project be linked to Fabric IQ?
   - **K2** Where measures live. Do not ask: it follows from K1. Yes → in the tables they describe. No → `_Measures`.

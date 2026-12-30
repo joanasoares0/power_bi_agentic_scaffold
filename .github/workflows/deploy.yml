@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
 
 env:
-  WORKSPACE_NAME: "RR - PBI Factory {dev}"
+  WORKSPACE_NAME: "WORKSPACE_DEV"
   ENVIRONMENT: "DEV"
   AUTH: "CLI"
   

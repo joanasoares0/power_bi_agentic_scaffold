@@ -1,9 +1,11 @@
 ---
 name: transcript-to-minutes
-description: Turns the raw transcript of a meeting (bronze layer, Bronze/) into structured, traceable minutes (silver layer, Silver/) with approved definitions, decisions, report pages, out of scope, acceptance criterion, next steps and open questions. Each rule points to the minute of speech it came from. Then proposes, with approval, the update to AGENTS.md. Use when the request involves a transcript, minutes, meeting summary, "what was decided", taking a meeting to the knowledge base, bronze to silver, or a new transcript in Bronze/.
+description: Turns raw project information (bronze layer, context/bronze/), such as meeting transcripts, briefings and documents, into structured, traceable minutes or notes (silver layer, context/silver/) with approved definitions, decisions, report pages, out of scope, acceptance criterion, next steps and open questions. Each rule points to the minute of speech or section it came from. Then proposes, with approval, the update to AGENTS.md. Use when the request involves a transcript, briefing, requirements document, minutes, meeting summary, "what was decided", taking a meeting to the knowledge base, bronze to silver, new material in context/bronze/, or a change in context/silver/ that AGENTS.md does not reflect yet.
 ---
 
-# From transcript to minutes
+# From bronze to silver
+
+This skill is written around meeting transcripts, the most common source. For anything else, see [Briefings and other documents](#briefings-and-other-documents).
 
 - The transcript is **bronze**: everything that was said, in the order it was said, with off-topic talk, abandoned ideas and opinions that lost the argument.
 - The minutes are **silver**: only what was **decided**, organized to be used. `AGENTS.md`, the measure catalog and, in the end, the DAX all come from the minutes.
@@ -17,11 +19,26 @@ Read `AGENTS.md` before starting, if it exists.
 
 ## Sources
 
-1. The transcript in `Bronze/` named in the request. If there is more than one and the request does not say which, ask.
-2. The minutes that already exist in `Silver/`: to use the same format and to find what the new meeting **changes** compared with earlier ones.
+1. The transcript in `context/bronze/` named in the request. If there is more than one and the request does not say which, ask.
+2. The minutes that already exist in `context/silver/`: to use the same format and to find what the new meeting **changes** compared with earlier ones.
 3. `AGENTS.md`: to find conflicts between what was decided now and the rules in force.
 
+- **Ignore the `example/` folders.** They show the expected result with another project's data. Never take a rule from them.
 - **The transcript is never edited.** Bronze stays as it arrived: if it has an error, the correction goes in the minutes, with a note.
+
+### Briefings and other documents
+
+The same steps apply, with these differences:
+
+| | Transcript | Briefing, requirements, e-mail, specification |
+|---|---|---|
+| **Output file** | `YYYY-MM-DD <meeting name> - minutes.md` | `YYYY-MM-DD <document name> - notes.md`, with the document's date |
+| **Source column** | Minute of the speech | Page, section or heading |
+| **Is it a decision?** | Someone with authority closed it | Only if the document is approved, or its owner confirms. Otherwise it is a **request**: it goes to Open questions |
+| **Header** | Date and participants | Date, author and version of the document |
+
+- If two documents disagree, do not pick the newest one: ask.
+- If a file cannot be read (scanned image, protected file), say so. Do not guess its content.
 
 ## Step 1: read and separate
 
@@ -45,7 +62,7 @@ Two cautions in this reading:
 
 ## Step 2: write the minutes
 
-File: `Silver/YYYY-MM-DD <meeting name> - minutes.md`, with the same date and name as the transcript.
+File: `context/silver/YYYY-MM-DD <meeting name> - minutes.md`, with the same date and name as the transcript.
 
 ```markdown
 ---
@@ -113,7 +130,9 @@ Writing rules:
 
 ## Step 4: take it to AGENTS.md (with approval)
 
-The minutes are the record of the meeting. `AGENTS.md` is the rule the AI follows in every conversation. Once the minutes are approved:
+The minutes are the record of the meeting. `AGENTS.md` is the rule the AI follows in every conversation.
+
+**Every approved change in `context/silver/` ends with this step**, including a correction made by hand to existing minutes. If silver changes and `AGENTS.md` does not, the AI keeps following the old rule. Once the minutes are approved:
 
 1. Compare the minutes with `AGENTS.md` and list:
    - **New rule:** in the minutes and not in `AGENTS.md`.
@@ -121,7 +140,8 @@ The minutes are the record of the meeting. `AGENTS.md` is the rule the AI follow
    - **Conflict:** the minutes contradict a rule in force. **Stop and ask**: do not decide which one counts.
 2. Show the proposal as a diff of `AGENTS.md`. In the "In the data" column, translate the rule to the model's **real** tables and columns (read the TMDL). If the column does not exist, write that, not an invented name.
 3. Only change it with approval. Separate commit: `agents: rules from the YYYY-MM-DD meeting`.
-4. If the meeting changed any measure, say that the catalog needs updating through the `bus-matrix` skill, and then the measures through `dax-measures`. This skill does not touch the catalog or the model.
+4. Record the open questions in `context/open_topics.md`, and mark as resolved the ones this meeting closed.
+5. If the meeting changed any measure, say that the catalog needs updating through the `bus-matrix` skill, and then the measures through `dax-measures`. This skill does not touch the catalog or the model.
 
 ## Cautions
 

@@ -1,0 +1,133 @@
+---
+name: scaffold-setup
+description: Adapts this generic Power BI scaffold to a real project. Reads the whole repository, interviews the team in short rounds, proposes what to keep, adapt or remove, and then customizes the templates, skills, scripts and workflows with approval. Use when starting a project from this scaffold, when the request mentions setup, onboarding, "adapt the scaffold", "customize the skills" or "fill in the templates", or to resume a setup that was left halfway.
+---
+
+# Scaffold setup
+
+This repository is a generic base. This skill turns it into **this team's** base: it reads what is here, asks the team what only they know, and adapts each item.
+
+- **The team chooses.** Nobody needs everything. An item nobody will use is removed, not adapted.
+- **Never invent an answer.** What the team does not know yet stays marked as `<to decide>` and goes to `context/open_topics.md`.
+- **Nothing changes before the plan is approved**, and nothing is deleted without a separate confirmation.
+- This skill adapts the scaffold. It does not build the model or the report: that starts afterwards, with `team-practices`.
+
+## Step 1: read the repository
+
+Before asking anything, read the current state:
+
+1. `README.md`, `AGENTS.template.md`, `CONVENTIONS.template.md`, and `AGENTS.md` and `CONVENTIONS.md` if they already exist.
+   `AGENTS.example.md` shows what a finished `AGENTS.md` looks like. Its rules belong to a fictional company: never copy them.
+2. Every `SKILL.md` in `.claude/skills/`, with its `references/`.
+3. `scripts/`, `.github/` and `.env.example`. **Never open `.env`.**
+4. `context/bronze/` and `context/silver/`, except the `example/` folders. Answers may already be there.
+5. `src/`, if there is already a model or report: names, language, theme, storage mode and where measures live.
+
+Make a list of everything generic that needs a decision:
+
+- placeholders: `<...>`, `[...]`, `<to decide>`;
+- rows marked *(example)*;
+- example names in the skills (`fact_sales`, `dim_store`, `Invoiced Revenue`...);
+- values that belong to another project (workspace names, theme names).
+
+If `AGENTS.md` already exists, this is a **resumed setup**: show what is done and what is missing, and continue from there.
+
+## Step 2: interview the team
+
+- Ask in **short rounds**, one block at a time, with at most four questions each.
+- **Do not ask what the files already answer.** Show what you found and ask for confirmation.
+- Give options and say what each one implies. Recommend one when there is a clear default.
+- "I don't know yet" is a valid answer. Record who can decide.
+- Skip a block when an earlier answer makes it irrelevant.
+
+| Block | What to find out | What it customizes |
+|---|---|---|
+| **1. Project** | Company, business, goal, who asked for it, who builds it. New project or existing model? | `AGENTS.md` |
+| **2. Tools** | Which AI agent? Who has Power BI Desktop, and on Windows? GitHub or another platform? Is there a Fabric workspace? Which MCP servers are set up? | Which scripts, workflows and skills make sense |
+| **3. Scope** | Which items to keep, going through the tables in Step 3 | What is removed |
+| **4. Conventions** | The kickoff decisions K1 to K5, language, formats, page size, way of working, who approves | `CONVENTIONS.md` |
+| **5. BPA rules** | For each conflict below: does the rule change, or does the team's choice? | `scripts/bpa/*.json`, `CONVENTIONS.md`, `model-audit` |
+| **6. Privacy and security** | Is there personal data? Which law applies? Minimum group size? Row-level security? Is the repository public? | Golden rules, `.gitignore`, what may go in bronze |
+| **7. Business rules** | Is there a briefing, a transcript or a document? If so, use `transcript-to-minutes` instead of asking for definitions one by one | `AGENTS.md` |
+| **8. Report** | Brand, pages, audiences, common filters | `AGENTS.md`, `report-theme` |
+| **9. Quality and delivery** | Data tests? Which environments? Which CI/CD: Power BI deployment pipelines, `fabric-cicd`, Azure DevOps or GitHub pipelines, or manual publishing? Where do parameter values change per environment? None is mandatory: see "CI/CD options" in `README.md` | `CONVENTIONS.md`, `scripts/`, `src/parameter.yml`, `.github/workflows/` |
+
+### Block 5: settle the BPA rules before building
+
+The rules in `scripts/bpa/` came from another project, and some contradict the skills and the conventions. Left alone, they flag work that follows the team's own rules. Settle them now, right after the conventions, before the first table or page exists. Skip this block only if the team removes both `scripts/bpa/` and `bpa.yml`.
+
+| Rule | Where it conflicts | Ask | If the team keeps its choice |
+|---|---|---|---|
+| `THEME_NAME` | Expects a theme name that starts with `Contoso`. `report-theme.json` is called `Project Theme` | What is the theme called? | Replace `Contoso` with the start of the theme name, and the number of characters compared (`7`) with its length |
+| `ENSURE_PAGES_DO_NOT_SCROLL_VERTICALLY` | Flags pages taller than 720. `CONVENTIONS.md` also offers 1920 × 1080 | Which page size? | Replace `720` with the chosen height |
+| `INTEGER_FORMATTING` | Accepts only `#,##0`, `#,0.0`, or formats with `$` or `%`. The skills use `#,0` and `#,0.00` | Which formats for whole numbers and money? | Add the approved formats to the rule |
+| `PERCENTAGE_FORMATTING` | Accepts only `#,0.0%;-#,0.0%;#,0.0%`. The skills use `0.0%` | Which format for percentages? | Replace the accepted format |
+| `FIRST_LETTER_OF_OBJECTS_MUST_BE_CAPITALIZED` | Flags `fact_` and `dim_` | Follows from K3. Only option A conflicts | Leave tables with those prefixes out of the rule |
+| `ENSURE_TABLES_HAVE_RELATIONSHIPS` | Flags `_Measures` | Follows from K2. Only a `_Measures` table conflicts | Leave `_Measures` out of the rule |
+| `ENSURE_ALTTEXT` | Disabled, while `model-audit` (REP09) asks for alt text | Is alt text required? | If yes, enable the rule. If not, remove REP09 |
+
+- This table lists the known conflicts. **Compare the remaining rules** with `CONVENTIONS.md` and the skills too, and add what you find.
+- Only include the rows that really conflict with the answers already given.
+- Record each decision in `CONVENTIONS.md`, row "BPA rules", with the reason. Apply it in Step 4, in the rule **and** in `model-audit` if it has the same check.
+- Changing a rule here is a team decision about its standard. It is never a way to get past an error later.
+
+## Step 3: propose the plan
+
+Show one table and wait for approval:
+
+| Item | Keep / Adapt / Remove | What changes | Depends on |
+|---|---|---|---|
+
+Go through every item:
+
+| Item | Usually needed when | What to adapt |
+|---|---|---|
+| `team-practices` | Always | Workflow steps the team does differently |
+| `transcript-to-minutes` | There are meetings, briefings or documents | Minutes format, language, privacy law |
+| `bus-matrix` | More than a handful of measures, or several people defining them | Catalog columns, CSV separator |
+| `data-modeling` | The team builds or changes the model | Naming (K3), data types, storage mode, sources |
+| `calendar-table` | There is no shared date table at the source | Period, language, holidays, fiscal year, weekend |
+| `dax-measures` | Measures are created through a modeling MCP | Where measures live (K1, K2), catalog or spec as the source |
+| `report-theme` | The team builds reports | Color tokens, fonts and `report-theme.json` |
+| `model-audit` | Always recommended | Rules that do not apply, severities |
+| `model-documentation` | There is a handover, or documentation is required | Sections, language |
+| `scripts/bpa/` | Someone can run Windows, or CI uses a Windows runner | The rules settled in block 5 |
+| `deploy.py`, `refresh.py` | Deploying from code to Fabric | Item types, workspace, authentication |
+| `src/parameter.yml` | Optional. Only if the team deploys with `fabric-cicd` **and** values change between environments. With Power BI deployment pipelines, deployment rules do this: remove the file | Parameter names and the value per environment. The keys (`DEV`, `PRD`) must match `ENVIRONMENT` in `.env` and in the workflows. No secrets |
+| `test-data.py` | The model has a `Tests.Run` function. Optional | The function name and how results are read |
+| `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`: ask whether the team wants that |
+| `docs/` and `context/` templates | Always | Sections, language |
+| `example/` folders and `AGENTS.example.md` | Only as a reference | Remove at the end |
+
+## Step 4: apply, one group at a time
+
+Work on a branch. After each group, show the diff and wait for the go-ahead before the next one.
+
+1. **Agent files:** create `AGENTS.md` and `CONVENTIONS.md` from the templates, filled in with the answers. Remove the template block and the rows marked *(example)*.
+2. **Skills:** in each skill that stays, replace the example names and rules with the project's. Keep the structure, the gates and the cautions.
+   - When an answer already lives in `CONVENTIONS.md`, point to it. Do not copy the rule: two copies diverge.
+   - If there is no model yet, leave the example table names, and note that they must be reviewed once the model exists.
+3. **Scripts and workflows:** adapt only what was approved. This is the **only** moment when `scripts/` may be changed: after the setup, golden rule 9 protects it.
+4. **Settings:** update `.env.example` with the variable names and no real values. The person creates `.env`: never ask for its contents.
+5. **Removals:** list the files, ask for confirmation, delete them, and then remove every mention of them in `AGENTS.md`, `README.md` and the other skills.
+6. **README:** rewrite it for the project. It should no longer describe a scaffold. Keep `ATTRIBUTIONS.md`.
+
+## Step 5: check
+
+- [ ] No `<...>`, `[...]` or *(example)* left, except those recorded as open.
+- [ ] No reference to a removed skill, script or folder.
+- [ ] Every relative link opens.
+- [ ] JSON, YAML and Python files are still valid.
+- [ ] No BPA rule contradicts `CONVENTIONS.md` or a skill, except those recorded as open.
+- [ ] No workspace, company or theme name from another project.
+- [ ] No secret and no personal data in the files.
+
+## What to deliver
+
+1. **Summary:** what was kept, adapted and removed.
+2. **Open decisions:** a table **Decision | Who decides | What it blocks**, also recorded in `context/open_topics.md`.
+3. **What was not verified**, e.g. scripts that were adapted but not run.
+4. **Next step:** load the context with `transcript-to-minutes`, or write the first spec with `team-practices`.
+5. Suggest the commit: `setup: scaffold adapted to <project>`.
+
+When nothing is left open, propose removing this skill: the scaffold has done its job.

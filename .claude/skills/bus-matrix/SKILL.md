@@ -5,7 +5,7 @@ description: Builds and updates the bus matrix and the measure catalog of a Powe
 
 # Bus matrix and measure catalog
 
-Before writing any DAX, every measure must be **defined, approved and tied to a business question**. This skill generates three files in `Silver/`:
+Before writing any DAX, every measure must be **defined, approved and tied to a business question**. This skill generates three files in `context/silver/`:
 
 | File | What it is | Who it is for |
 |---|---|---|
@@ -24,7 +24,7 @@ Before writing any DAX, every measure must be **defined, approved and tied to a 
 ## Sources, in this order
 
 1. `AGENTS.md`: approved definitions, the report pages and the acceptance criterion.
-2. The minutes in `Silver/`: the detail, and who asked for what.
+2. The minutes in `context/silver/`: the detail, and who asked for what.
 3. The model in `*.SemanticModel/definition/`: the **real** names of tables, columns and relationships.
 4. If `measure-catalog.csv` already exists, read it first. You will **update** it, not recreate it.
 
@@ -149,8 +149,8 @@ After saving the CSV and `bus-matrix.md`, generate the Excel. At the repository 
 python .claude/skills/bus-matrix/generate_excel.py --project "<Project name>" --source "<Approved minutes, date and owners>"
 ```
 
-- Requires `openpyxl`.
-- Optional arguments: `--folder` (default `Silver`) and `--delimiter` (default `;`).
+- Requires `openpyxl` (included in `scripts/requirements.txt`).
+- Optional arguments: `--folder` (default `context/silver`) and `--delimiter` (default `;`).
 
 The script reads `measure-catalog.csv` and section `## 2.` of `bus-matrix.md`, and writes `measure-catalog.xlsx` with five sheets:
 
@@ -185,7 +185,7 @@ Before delivering, check in every direction:
 
 ## Gate: how to deliver
 
-1. Generate or update `Silver/bus-matrix.md` and `Silver/measure-catalog.csv`, then run `generate_excel.py` to generate `Silver/measure-catalog.xlsx`. Check the script output: the number of measures must match the CSV rows.
+1. Generate or update `context/silver/bus-matrix.md` and `context/silver/measure-catalog.csv`, then run `generate_excel.py` to generate `context/silver/measure-catalog.xlsx`. Check the script output: the number of measures must match the CSV rows.
 2. In the chat, show a summary: the bus matrix and a short table **ID | Measure | Definition | Page | Status**.
 3. List **"I need your confirmation"**: every `Pending` measure, every ambiguous definition and every column that does not exist in the model yet.
 4. When updating an existing catalog, list what changed: new measures, changed definitions and removed measures. **A changed definition of a measure already created is a change request**: say which DAX measures need to be redone.

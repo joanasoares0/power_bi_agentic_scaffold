@@ -1,0 +1,175 @@
+# Power BI Agentic Scaffold
+
+A starting point for Power BI projects built together with AI agents (Claude Code, GitHub Copilot or similar). It proposes a folder structure and gives you generic templates, skills and scripts to adapt.
+
+**This is a base, not a finished setup.** Nothing here knows your business, your data or your workspace, and you do not need all of it:
+
+1. **Select** what your team needs, and delete the rest.
+2. **Adapt** each item you keep to your project: templates, skills and scripts.
+3. **Develop** the semantic model and the report on top of that base.
+
+## How context flows
+
+An agent is only as good as the context it gets. Project knowledge moves through layers, from raw to approved:
+
+```mermaid
+flowchart LR
+    A["context/bronze<br/>raw information"] -->|"transcript-to-minutes"| B["context/silver<br/>clean, approved"]
+    B -->|"proposed update,<br/>you approve"| C["AGENTS.md<br/>rules in force"]
+    C --> D["Specs, model<br/>and report"]
+```
+
+| Layer | What goes there | Rule |
+| --- | --- | --- |
+| **Bronze** (`context/bronze/`) | All the initial information, as it arrived: briefings, meeting transcripts, documents | Never edited |
+| **Silver** (`context/silver/`) | What was decided, cleaned and structured: minutes, definitions, bus matrix, measure catalog | Every rule points to its source, and a person approves it |
+| **`AGENTS.md`** | The rules the agent follows in every conversation | Updated from silver, only with approval |
+
+The [`transcript-to-minutes`](.claude/skills/transcript-to-minutes/SKILL.md) skill takes bronze to silver and then proposes the changes to `AGENTS.md`. Run it again whenever new information arrives, so that `AGENTS.md` stays current. It handles meeting transcripts, briefings and other documents.
+
+To see the whole flow, follow the example: [raw transcript](<context/bronze/example/2026-12-14 Steering meeting - management report.md>) → [minutes](<context/silver/example/2026-12-14 Steering meeting - management report - minutes.md>) → [bus matrix](context/silver/example/bus-matrix.md) and [measure catalog](context/silver/example/measure-catalog.csv) → [`AGENTS.md`](AGENTS.example.md).
+
+> Do not commit confidential or personal data to bronze if the repository is public or widely shared.
+
+## Structure
+
+```text
+.
+├── AGENTS.template.md         Business rules and way of working for the agent
+├── AGENTS.example.md          The same structure, filled in for a fictional company
+├── CONVENTIONS.template.md    How the team builds: naming, measures, filters
+├── ATTRIBUTIONS.md            Credits and tools
+├── .env.example               Target workspace and authentication
+├── .claude/skills/            Generic skills, one folder per skill
+├── .github/                   Pull request template and workflows
+├── context/
+│   ├── bronze/                Raw project information
+│   ├── silver/                Clean, approved information
+│   └── open_topics.md         Unresolved questions, with owner and status
+├── docs/
+│   ├── specs/                 One spec per feature or change
+│   └── project/               Project, model and report documentation
+├── prompts/                   Reusable prompts
+├── scripts/                   Quality checks, deployment, refresh and tests
+└── src/                       Your PBIP project, and parameter.yml (optional)
+```
+
+`AGENTS.example.md` and the `example/` folders in `context/` and `docs/` show finished documents from other projects. Use them as a reference, then delete them. In `docs/`, some links point to files that are not in this repository.
+
+## What is included
+
+### Templates
+
+| Template | Use it to |
+| --- | --- |
+| [`AGENTS.template.md`](AGENTS.template.md) | Tell the agent about the business, the approved definitions and the golden rules. See it filled in: [`AGENTS.example.md`](AGENTS.example.md) |
+| [`CONVENTIONS.template.md`](CONVENTIONS.template.md) | Record the kickoff decisions: Fabric IQ, table names, where measures live, slicers or filter pane |
+| [`spec-template.md`](.claude/skills/team-practices/references/spec-template.md), in `team-practices` | Write the spec of a feature or change. Specs are saved in `docs/specs/` |
+| [`docs/project/`](docs/project/) | Document the project (`README.md`), each model (`xxx_semantic_model.md`) and each report (`xxx_report.md`) |
+| [`context/open_topics.md`](context/open_topics.md) | Track open questions |
+| [`.github/pull_request_template.md`](.github/pull_request_template.md) | Describe a pull request: what changed, impact, validation, screenshots and deployment |
+
+### Skills
+
+| Phase | Skill | What it does |
+| --- | --- | --- |
+| **0. Setup** | [`scaffold-setup`](.claude/skills/scaffold-setup/SKILL.md) | Interviews the team, then adapts the templates, skills and scripts to the project |
+| **1. Process** | [`team-practices`](.claude/skills/team-practices/SKILL.md) | Runs the work as spec → review → implement → test → document |
+| | [`transcript-to-minutes`](.claude/skills/transcript-to-minutes/SKILL.md) | Bronze → silver → proposed update to `AGENTS.md` |
+| **2. Modelling** | [`bus-matrix`](.claude/skills/bus-matrix/SKILL.md) | Builds the bus matrix and the measure catalog |
+| | [`data-modeling`](.claude/skills/data-modeling/SKILL.md) | Designs, reviews and fixes the star schema |
+| | [`calendar-table`](.claude/skills/calendar-table/SKILL.md) | Creates the calendar, with holidays and business days |
+| | [`dax-measures`](.claude/skills/dax-measures/SKILL.md) | Creates measures from the approved catalog |
+| **3. Report** | [`report-theme`](.claude/skills/report-theme/SKILL.md) | Creates and applies the report theme |
+| **4. Quality and delivery** | [`model-audit`](.claude/skills/model-audit/SKILL.md) | Audits the model and report, without fixing anything |
+| | [`model-documentation`](.claude/skills/model-documentation/SKILL.md) | Generates the project documentation |
+
+Some tasks, such as designing report pages, rely on Microsoft's own skills. They are installed separately: see [microsoft-skills.md](.claude/skills/team-practices/references/microsoft-skills.md).
+
+### Scripts and workflows
+
+| Script | What it does | Workflow |
+| --- | --- | --- |
+| [`scripts/bpa/bpa.ps1`](scripts/bpa/bpa.ps1) | Checks models and reports against best practice rules. **Windows only** | `bpa.yml` |
+| [`scripts/deploy.py`](scripts/deploy.py) | Deploys the models and reports in `src/` to a Fabric workspace | `deploy.yml` |
+| [`scripts/refresh.py`](scripts/refresh.py) | Refreshes the deployed models | `deploy.yml` |
+| [`scripts/test-data.py`](scripts/test-data.py) | **Optional.** Runs the `Tests.Run` function in every deployed model. You write that function in your model, e.g. with [PQL.Assert](https://daxlib.org/package/PQL.Assert): without it, the script fails | `test-data.yml` |
+
+- `pr-validation.yml` chains them: BPA → deploy and refresh → tests. **It deploys to the development workspace** on every non-draft pull request to `main` that changes `src/`.
+- `copilot-setup-steps.yml` prepares the environment for the GitHub Copilot cloud agent.
+
+The scripts and workflows are generic examples of what is possible. Adapt them and test them on your side before relying on them.
+
+### CI/CD options
+
+This scaffold does not impose a deployment process. Each team chooses its own, for example:
+
+| Option | How parameter values change per environment | What you need from here |
+| --- | --- | --- |
+| **Power BI deployment pipelines:** publish to the development workspace, then promote it in the service | [Deployment rules](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/create-rules) in the pipeline, over the parameters defined in Power BI Desktop | Nothing, or only `deploy.py` for the development workspace. Delete `src/parameter.yml` |
+| **`fabric-cicd`** (`scripts/deploy.py`) | [`src/parameter.yml`](src/parameter.yml). The example replaces the value of a parameter called `Environment` ([documentation](https://microsoft.github.io/fabric-cicd/latest/how_to/parameterization/)) | `deploy.py`, `src/parameter.yml` and the workflows |
+| **Azure DevOps pipelines** | Depends on what the pipeline runs: `src/parameter.yml` if it calls `deploy.py` | The scripts, called from your own pipeline. Delete `.github/workflows/` |
+
+### MCP servers
+
+MCP servers let the agent work on the semantic model directly. They are not configured here: each person sets up their own.
+
+- [Power BI MCP servers](https://learn.microsoft.com/power-bi/developer/mcp/mcp-servers-overview): which ones exist and what each one does
+- [Power BI Modeling MCP server](https://github.com/microsoft/powerbi-modeling-mcp): for models in Power BI Desktop, PBIP folders or Fabric
+- How to add a server in [Claude Code](https://code.claude.com/docs/en/mcp) or in [VS Code with GitHub Copilot](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
+
+`AGENTS.template.md` calls them `powerbi-authoring-local` and `powerbi-authoring-remote`. Use those names, or change them there.
+
+## Getting started
+
+**The quick way:** open the repository with your agent and ask it to run `scaffold-setup`. It goes through the steps 1 and 2 below with you, asking the questions and proposing the changes. To do it by hand, follow the steps.
+
+### 1. Select
+
+Copy this repository and delete what you will not use. For example, a team that does not deploy from code can drop `deploy.py`, `refresh.py`, `test-data.py` and their workflows. If you remove a skill, also remove it from the tables in `AGENTS.template.md` and `team-practices`.
+
+### 2. Adapt
+
+- [ ] **Agent files:** copy `AGENTS.template.md` to `AGENTS.md` and `CONVENTIONS.template.md` to `CONVENTIONS.md`. Claude Code reads `AGENTS.md` directly from version 2.1.277, so you do not need a `CLAUDE.md`. If you have one, it must import `@AGENTS.md`: otherwise Claude Code reads only the `CLAUDE.md`.
+- [ ] **Placeholders:** replace every `<...>` and every row marked *(example)*. The next step can help fill in the business rules.
+- [ ] **Skill content:** replace the generic examples with your own tables, rules and standards. Keep each skill in `.claude/skills/<skill-name>/SKILL.md`: in Claude Code, `/skills` lists the ones it found.
+- [ ] **Workspace:** copy `.env.example` to `.env` and replace `WORKSPACE_DEV` with the name of your development workspace. Change it in `deploy.yml` and `test-data.yml` too.
+- [ ] **Scripts:** review the BPA rules in `scripts/bpa/` (some contradict the skills: `scaffold-setup` lists them), and the item types that `deploy.py` publishes.
+- [ ] **CI/CD:** decide how changes reach each environment, and delete what you do not use. See [CI/CD options](#cicd-options).
+- [ ] **GitHub:** to use the workflows, create a `DEV` environment and the `AZURE_CREDENTIALS` secret.
+
+### 3. Load the context
+
+1. Put the briefings, transcripts and documents in `context/bronze/`.
+2. Run `transcript-to-minutes`, then check and approve the result in `context/silver/`.
+3. Review and approve the proposed changes to `AGENTS.md`. Do this every time silver changes.
+4. Record what is still undecided in `context/open_topics.md`.
+
+### 4. Develop
+
+1. Save your Power BI project as PBIP in `src/`.
+2. Settle the kickoff decisions in `CONVENTIONS.md`.
+3. Define the metrics with `bus-matrix`.
+4. For each feature: write the spec, review it, implement, test and document.
+
+To run the Python scripts from the repository root:
+
+```bash
+pip install -r scripts/requirements.txt
+az login
+fab auth login --azure-cli
+
+python scripts/deploy.py
+python scripts/refresh.py
+python scripts/test-data.py
+```
+
+To run the quality check, in PowerShell on Windows:
+
+```powershell
+.\scripts\bpa\bpa.ps1 -src @('.\src')
+```
+
+## Credits
+
+This scaffold builds on the work of Rui Romano, Ana Leticia Sampaio and other members of the Power BI community. See [ATTRIBUTIONS.md](ATTRIBUTIONS.md).

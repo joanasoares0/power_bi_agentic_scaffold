@@ -1,59 +1,71 @@
 <!---
-Provide a short summary in the Title above. Examples of good PR titles:
-* "Feature: add so-and-so models"
-* "Fix: deduplicate such-and-such"
-* "Update: dbt version 0.13.0"
+Title: say what changes for the business or the model. Examples:
+* "Feature: Average Ticket measure and Finance page"
+* "Fix: Received Revenue ignores the payment term"
+* "Update: calendar extended to 2027"
+
+Remove the sections that do not apply. Never paste secrets or personal data, including in screenshots.
 -->
 
-## Description & motivation
+## Summary
+<!--- What changes and why, in one to three sentences. -->
+
+- **Spec:** <!--- link to docs/specs/..., or "None: trivial change" -->
+- **Issue:** <!--- link, or "None" -->
+
+## What changed
+<!--- List the objects by name, and mark each one as new, changed, renamed or deleted. -->
+
+- **Semantic model:** <!--- tables, columns, relationships, measures, roles, Power Query -->
+- **Report:** <!--- pages, visuals, filters, theme -->
+- **Other:** <!--- scripts, workflows, parameter.yml, documentation -->
+
+## Impact on what already exists
 <!---
-Describe your changes, and why you're making them. Is this linked to an open
-issue, a Trello card, or another pull request? Link it here.
+Which measures and reports use what changed? Do any published numbers change? By how much, and who approved it?
+Renamed or deleted objects break the reports that use them: list those reports.
 -->
 
-## To-do before merge
+- **Row-level security:** <!--- unchanged, or what changed and which roles were tested -->
+
+## Validation
+<!--- State each check as passed, failed, not run or not applicable. Aggregated values only. -->
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Best Practice Analyzer (`scripts/bpa/bpa.ps1`) | | |
+| Acceptance criterion in `AGENTS.md` | | |
+| Data tests (`Tests.Run`), if the project uses them | | |
+| Refresh | | |
+| Affected pages opened and reviewed | | |
+
+| Measure | Filter | Expected (source) | Obtained |
+| --- | --- | --- | --- |
+| | | | |
+
+## Screenshots
+<!--- Before and after of each page that changed. -->
+
+| Before | After |
+| --- | --- |
+| | |
+
+## Deployment
 <!---
-(Optional -- remove this section if not needed)
-Include any notes about things that need to happen before this PR is merged, e.g.:
-- [ ] Change the base branch
-- [ ] Update dbt Cloud jobs
-- [ ] Ensure PR #56 is merged
+Anything needed before or after the merge: full refresh, new parameter or value in src/parameter.yml,
+data source credentials, gateway, role members, order of deployment.
 -->
 
-## Screenshots:
-<!---
-Include a screenshot of the relevant section of the updated DAG. You can access
-your version of the DAG by running `dbt docs generate && dbt docs serve`.
--->
+## Open questions
+<!--- Or "None". -->
 
-## Validation of models:
-<!---
-Include any output that confirms that the models do what is expected. This might
-be a link to an in-development dashboard in your BI tool, or a query that
-compares an existing model with a new one.
--->
+## Use of AI
+<!--- What was done with AI, and what a person checked. Or "Not used". -->
 
-## Changes to existing models:
-<!---
-Include this section if you are changing any existing models. Link any related
-pull requests on your BI tool, or instructions for merge (e.g. whether old
-models should be dropped after merge, or whether a full-refresh run is required)
--->
+## Checklist
 
-## Checklist:
-<!---
-This checklist is mostly useful as a reminder of small things that can easily be
-forgotten – it is meant as a helpful tool rather than hoops to jump through.
-Put an `x` in all the items that apply, make notes next to any that haven't been
-addressed, and remove any items that are not relevant to this PR.
--->
-- [ ] My pull request represents one logical piece of work.
-- [ ] My commits are related to the pull request and look clean.
-- [ ] My SQL follows the [dbt Labs style guide](https://github.com/dbt-labs/corp/blob/master/dbt_style_guide.md).
-- [ ] I have materialized my models appropriately.
-- [ ] I have added appropriate tests and documentation to any new models.
-- [ ] I have updated the README file.
-{%- if project.warehouse == 'redshift' %}
-- [ ] I have added sort and dist keys to models materialized as tables.
-- [ ] I have validated the SQL in any late-binding views.
-{% endif %}
+- [ ] The pull request covers one piece of work, and matches the spec.
+- [ ] New or changed measures follow the approved definitions in `AGENTS.md`, and the measure catalog is up to date.
+- [ ] New visible tables, columns and measures have a description and a format.
+- [ ] Documentation in `docs/project/` is up to date.
+- [ ] No secrets, personal data or local files (`.pbi/cache.abf`, `.pbi/localSettings.json`) are included.

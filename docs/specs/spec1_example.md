@@ -1,42 +1,8 @@
-# [Project or feature name]
+# Placeholder: your specs go here
 
-**Status:** [Draft | In progress | Blocked | Complete]
-**Updated:** YYYY-MM-DD
+One file per feature, change or refactor, named `<short-feature-name>-<yyyymm>.md`.
 
-## Goal
-[What you are building, who it is for, and what outcome it should provide.]
+- **Template:** [`spec-template.md`](../../.claude/skills/team-practices/references/spec-template.md), in the `team-practices` skill. The skill uses it to write the spec with you.
+- **Finished example:** the [`example/`](example/) folder.
 
-## Scope
-- **Change:** [Artifacts, features, or systems being added or modified.]
-- **Keep unchanged:** [Existing artifacts or behavior that must not change.]
-
-## Approach
-[Key design and implementation decisions, including assumptions and dependencies.]
-
-## [Model, system, or feature design]
-[Describe entities, components, relationships, and important behavior.]
-
-## Measures or business rules
-[Define calculations and behavior precisely. Include edge cases and time windows.]
-
-## User experience or report design
-[Pages, views, workflows, filters, visual limits, and design requirements.]
-
-## Implementation and validation plan
-[Build, deployment, refresh, test, and review steps. Note tooling constraints.]
-
-## Team rules
-- **Applies:** [Relevant team standards and how they apply.]
-- **Deviations:** [None, or list and explain each deviation.]
-
-## Acceptance checks
-- [Observable, testable condition.]
-- [Expected calculations or invariants.]
-- [Required review evidence.]
-- [Regression checks for existing work.]
-
-## Open questions
-- [Unconfirmed definitions, policy decisions, or assumptions needing review.]
-
-## Change log
-- YYYY-MM-DD: [What changed and relevant validation or remaining limitations.]
+Delete this file once you have your first spec.

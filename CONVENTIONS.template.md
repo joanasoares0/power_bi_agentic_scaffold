@@ -1,7 +1,7 @@
 # <Project name>: team conventions
 
 > **Template. Delete this block once filled in.**
-> - Copy to the repository root as `CONVENTIONS.md`, next to `AGENTS.md`. For Claude Code, `CLAUDE.md` has two lines: `@AGENTS.md` and `@CONVENTIONS.md`.
+> - Copy to the repository root as `CONVENTIONS.md`, next to `AGENTS.md`. `AGENTS.md` imports it.
 > - Fill in the **Kickoff decisions** at the beginning of the project, before the first table, measure or page.
 
 `AGENTS.md` says what the business means and how to work. This file records **how this team builds**.
@@ -98,6 +98,8 @@ Defaults, to be changed as needed.
 | **Editing files with Desktop open** | No: close Desktop first <or: save, edit, reload, confirm> |
 | **Branches and commits** | <pattern of names and messages> |
 | **Development workspace** | <name>. May be overwritten without asking: <yes / no> |
+| **CI/CD** | <how changes reach each environment: Power BI deployment pipelines / `fabric-cicd` with `src/parameter.yml` / Azure DevOps or GitHub pipelines / manual publishing>, and how parameter values change per environment |
+| **BPA rules** | <rules in `scripts/bpa/` changed or disabled, and why> |
 | **Who approves** | Definitions: <name> · Design: <name> · Pull requests: <name> |
 
 ### Team-specific rules

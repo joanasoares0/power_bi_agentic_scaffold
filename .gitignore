@@ -10,8 +10,14 @@ __pycache__/
 fabric_cicd.error.log
 fabric_cicd.debug.log
 
-tests/bpa/_tools/**
 apm.yml
 notes.md
 
 demos.md
+
+# Power BI local files: cache.abf holds a copy of the imported data
+**/.pbi/cache.abf*
+**/.pbi/localSettings.json
+
+# Tools downloaded by scripts/bpa/bpa.ps1
+/scripts/bpa/_tools/

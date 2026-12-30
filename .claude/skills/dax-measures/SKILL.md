@@ -1,6 +1,6 @@
 ---
 name: dax-measures
-description: Creates the calculated columns, DAX measures and calculation group of a Power BI model through the Power BI MCP (powerbi-modeling), from the measure catalog (Silver/measure-catalog.csv). Measures go to the _Measures table, or to the tables they describe when the project is linked to Fabric IQ. Validates each expression before creating it, creates in phases in dependency order and checks the numbers against the reference. Use when the request involves creating, updating or checking DAX measures, calculated columns, averages, % of target, growth, previous month, previous year or calculation groups. Never write DAX that is not in the catalog.
+description: Creates the calculated columns, DAX measures and calculation group of a Power BI model through the Power BI MCP (powerbi-modeling), from the measure catalog (context/silver/measure-catalog.csv). Measures go to the _Measures table, or to the tables they describe when the project is linked to Fabric IQ. Validates each expression before creating it, creates in phases in dependency order and checks the numbers against the reference. Use when the request involves creating, updating or checking DAX measures, calculated columns, averages, % of target, growth, previous month, previous year or calculation groups. Never write DAX that is not in the catalog.
 ---
 
 # DAX measures through MCP
@@ -24,7 +24,7 @@ Read `AGENTS.md` before starting. If the catalog and `AGENTS.md` disagree, **sto
    - Do not edit the `.tmdl` files by hand while Desktop is open.
 2. **Work on a branch** (e.g. `measures`), never directly on `main`.
 3. **Connect to the right model.** `connection_operations` → `ListLocalInstances`, then `Connect` to the project's instance. If more than one Desktop is open, confirm with the person which is the right one. Never create a measure in the wrong model.
-4. **Read the whole catalog:** `Silver/measure-catalog.csv` (separator `;`, UTF-8 with BOM, doubled quotes inside fields: `""Services""` is `"Services"`). Never read the `.xlsx`: it is only the reading version.
+4. **Read the whole catalog:** `context/silver/measure-catalog.csv` (separator `;`, UTF-8 with BOM, doubled quotes inside fields: `""Services""` is `"Services"`). Never read the `.xlsx`: it is only the reading version.
 5. **Check the model against the catalog** through MCP (`table_operations`, `column_operations` and `measure_operations` with `List`):
    - every table and column in `Columns Used` exists with the exact name (accents, spaces, parentheses and capitals included);
    - the inactive relationships the measures need exist and are **inactive** (e.g. `fact_sales[Delivery Date]` → `Calendar[Date]`);

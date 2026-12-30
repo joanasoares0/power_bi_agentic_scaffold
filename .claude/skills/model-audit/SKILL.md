@@ -18,7 +18,7 @@ AI says "done" too early. This skill is the **Verify** step: it reads the whole 
 2. **With MCP (optional):** with Desktop open, use MCP only to **read** (`List`, `Get`) and for the queries in the "Check the numbers" section. No `Create`, `Update` or `Delete`.
 3. Read, in this order:
    - `AGENTS.md` and `CONVENTIONS.md`
-   - `Silver/measure-catalog.csv`
+   - `context/silver/measure-catalog.csv`
    - `*.SemanticModel/definition/` (`model.tmdl`, `relationships.tmdl`, `tables/*.tmdl`)
    - `*.Report/definition/` (`report.json`, `pages/*/page.json`, `pages/*/visuals/*/visual.json`)
 
@@ -154,7 +154,7 @@ Run, in this order, **aggregated** queries only (privacy rule in `AGENTS.md`):
 ## What to deliver
 
 1. **Summary in the chat:** how many errors, warnings and infos, and the sentence "ready to publish" **only** if there is no error.
-2. **The report** in `Silver/audit/YYYY-MM-DD audit.md`, with one row per finding:
+2. **The report** in `context/silver/audit/YYYY-MM-DD audit.md`, with one row per finding:
 
    | ID | Severity | Object | File | What is wrong | Suggested fix | Who fixes it |
    |---|---|---|---|---|---|---|

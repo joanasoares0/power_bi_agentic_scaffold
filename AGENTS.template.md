@@ -2,7 +2,9 @@
 
 > **Template. Delete this block once filled in.**
 >
-> - Copy to the repository root as `AGENTS.md`. For Claude Code, also create a `CLAUDE.md` with two lines: `@AGENTS.md` and `@CONVENTIONS.md`.
+> - Copy to the repository root as `AGENTS.md`. Claude Code reads it directly from version 2.1.277. If the project also has a `CLAUDE.md`, that file must import `@AGENTS.md`.
+> - See [`AGENTS.example.md`](AGENTS.example.md) for the same structure filled in.
+> - The `scaffold-setup` skill can fill in this file with you.
 > - Do the same with `CONVENTIONS.template.md`, and settle its kickoff decisions before building anything.
 > - Replace every `<...>` with the project's real information.
 > - Rows marked *(example)* use a fictional sales model. They are **not approved rules**: adapt them to the project and remove the mark, or delete them.
@@ -27,7 +29,7 @@ Read this whole file before any task in this repository. It applies to every con
 - **The project:** <what is being built, e.g. a single management report in Power BI>, so that <the problem it solves, e.g. management stops arguing about which spreadsheet is right>.
 - **Who asked for it:** <name (role)> and <name (role)>.
 - **Who builds it:** <name (role)>, with you.
-- **Source of the rules:** the <date></date> meeting (`Bronze/` and `Silver/`). The minutes are the approved version.
+- **Source of the rules:** the <date></date> meeting (`context/bronze/` and `context/silver/`). The minutes are the approved version.
 - If this file and a request conflict, **stop and ask**.
 
 ## Golden rules
@@ -46,7 +48,7 @@ Read this whole file before any task in this repository. It applies to every con
 6. **Ask before anything hard to undo:** deleting or renaming, changing types, storage mode or security, upgrading the compatibility level, overwriting something published.
 7. **Publishing needs an explicit request.** Target: the development workspace only, as set in `CONVENTIONS.md`. Production only through <the pipeline></the>.
 8. **Secrets:** never show, save or ask for passwords, tokens or the contents of `.env`.
-9. **Protected files:** do not create, edit or delete anything in `<scripts/>`. You may run the existing scripts.
+9. **Protected files:** do not create, edit or delete anything in `scripts/`. You may run the existing scripts.
 10. **Do not go around an error.** Never delete, disable a rule or weaken a test just to get past it.
 
 ## Approved definitions
@@ -84,6 +86,7 @@ Read this whole file before any task in this repository. It applies to every con
 
 **Read [`CONVENTIONS.md`](CONVENTIONS.md) together with this file.** It records how this team builds: Fabric IQ, where measures live, table names, embedding, slicers or filter pane, formats and way of working.
 
+- For Claude Code to load it automatically with this file, keep this import: @CONVENTIONS.md
 - If the file does not exist, or a kickoff decision is still `<to decide>`, ask before doing work that depends on it.
 
 ## The report
@@ -109,27 +112,43 @@ Read this whole file before any task in this repository. It applies to every con
 
 | Task                                                     | Use                                             |
 | -------------------------------------------------------- | ----------------------------------------------- |
-| Model in Power BI Desktop or in a local PBIP/TMDL folder | <local modeling MCP, e.g. `powerbi-modeling`> |
-| Model published in a Fabric workspace                    | <remote MCP, for reading and testing>           |
-| Quality check (BPA)                                      | `<command>`                                   |
-| Deploy / refresh / data tests                            | `<command>` / `<command>` / `<command>`   |
+| Model in Power BI Desktop or in a local PBIP/TMDL folder | `powerbi-authoring-local` (MCP)               |
+| Model published in a Fabric workspace                    | `powerbi-authoring-remote` (MCP), for reading and testing |
+| Quality check (BPA), Windows only                        | `.\scripts\bpa\bpa.ps1 -src @('.\src')`     |
+| Deploy / refresh / data tests                            | `python scripts/deploy.py` / `python scripts/refresh.py` / `python scripts/test-data.py`, from the repository root |
 
 - One way of working per task: never mix file edits and live changes.
 - If a tool is missing, say so and use the files. Do not improvise another route.
+
+### Tool routing
+
+- Use `powerbi-authoring-remote` when authoring against semantic models in Fabric workspaces. The repository is still the source of truth (golden rule 5): bring every change back to `src/`.
+- Use `powerbi-authoring-local` when authoring against semantic models in Power BI Desktop or a PBIP TMDL folder (`src/*.SemanticModel/definition`).
+- These are the names the MCP servers must be registered under. Microsoft's plugins register both as `powerbi-modeling-mcp`: the local one comes with `powerbi-authoring`, the remote one with `fabric-skills`. If only that name is available, check which of the two it is before using it.
 
 ## Commits and pull requests
 
 - Commit, push or open a PR only when asked. Show the diff first.
 - **The PR includes:** the link to the spec, what was tested, the open questions (or "None") and a note that AI was used.
 - **When you create or publish something**, include the link to the file or item.
-- **Reviewing a PR** is read-only: compare it with the spec and these rules, and point out only what the change introduced (`model-audit`, "Reviewing a pull request").
+- **Reviewing a PR** is read-only: compare it with the spec and these rules, and point out only what the change introduced (`model-audit`, "Reviewing a pull request"). See [Code review](#code-review).
+
+## Code review
+
+- **Honor the spec.** Find the development spec linked in the pull request or matching the affected artifacts in [`docs/specs/`](docs/specs/). If a spec exists, review the changes against its goal, scope, approach, acceptance checks and approved deviations. Flag missing requirements, behavior that contradicts the spec and out-of-scope changes. Do not invent requirements when no matching spec exists.
+- **Ensure the [`team-practices`](.claude/skills/team-practices/SKILL.md) are applied**, together with `CONVENTIONS.md`. Especially:
+  - **Semantic model developments:** the [modeling standards](.claude/skills/data-modeling/references/modeling-standards.md) and the [DAX standards](.claude/skills/dax-measures/references/dax-standards.md).
+  - **Report developments:** the [report rules](.claude/skills/team-practices/references/report-rules.md).
+- **Check that tests and validation evidence cover the spec acceptance checks** ([testing rules](.claude/skills/team-practices/references/testing-and-delivery-rules.md)). E.g. new measures should implement `Tests.Run` assertions, which `scripts/test-data.py` runs.
+- **Keep review read-only.** Do not modify files, deploy artifacts or refresh data. Focus findings on issues introduced or worsened by the changes; do not request unrelated cleanup or redesign.
+- **Ground each finding** in the changed code and the specific spec requirement or team rule it violates. Explain the impact and a concrete correction.
 
 ## Skills
 
 | When                                             | Skill                     |
 | ------------------------------------------------ | ------------------------- |
 | Project kickoff; plan, implement or close a task | `team-practices`        |
-| Meeting transcript → approved rules             | `transcript-to-minutes` |
+| Transcript, briefing or document → approved rules | `transcript-to-minutes` |
 | Define metrics, catalog, traceability            | `bus-matrix`            |
 | Tables, relationships, security, sources         | `data-modeling`         |
 | Calendar, holidays, business days                | `calendar-table`        |
@@ -153,13 +172,17 @@ Read this whole file before any task in this repository. It applies to every con
 
 | Folder                  | What it holds                                                            |
 | ----------------------- | ------------------------------------------------------------------------ |
-| `<src/>`              | PBIP project: `*.SemanticModel` and `*.Report`                       |
+| `src/`                | PBIP projects: `*.SemanticModel` and `*.Report` folders              |
 | `<data folder>/*.csv` | Data extracted on <date></date>, period <from></from> to <to></to>       |
-| `Bronze/`             | Raw meeting transcripts (bronze)                                         |
-| `Silver/`             | Approved minutes and rules, bus matrix, measure catalog, audits (silver) |
+| `context/bronze/`     | Raw transcripts, briefings and documents. Never edited                   |
+| `context/silver/`     | Approved minutes and rules, bus matrix, measure catalog, audits          |
+| `context/open_topics.md` | Unresolved questions, with owner and status                           |
 | `CONVENTIONS.md`      | The team's choices and kickoff decisions                                 |
-| `docs/specs/`         | One spec per feature or change                                           |
-| `docs/project/`       | Generated documentation. Do not edit by hand                             |
-| `<scripts/>`          | Validation, deployment and tests. Protected                              |
-| `.env`                | Environment settings. Never show its contents                            |
+| `docs/specs/`         | Development specs, one per feature, change or refactor                   |
+| `docs/project/`       | Generated project documentation. Do not edit by hand                     |
+| `scripts/`            | Validation, deployment and tests. Protected                              |
+| `scripts/bpa/bpa.ps1` | Windows-only local Best Practice Analyzer. Only covers semantic models and reports. Other Fabric items are not covered |
+| `scripts/deploy.py`   | Deploys to the Fabric workspace set in `.env`. Only covers semantic models and reports. Other Fabric items are not covered |
+| `scripts/refresh.py`, `scripts/test-data.py` | Refresh and data tests (`Tests.Run`) of the deployed models. Only cover semantic models |
+| `.env`                | Target Fabric environment and settings. Never show or print its contents |
 | `.claude/skills/`     | The skills listed above                                                  |

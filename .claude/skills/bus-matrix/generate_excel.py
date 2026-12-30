@@ -55,7 +55,7 @@ def parse_args():
     p.add_argument("--project", default="Power BI project", help="Project name shown in the Read me sheet")
     p.add_argument("--source", default="Approved definitions in AGENTS.md and the meeting minutes.",
                    help="Source of the rules shown in the Read me sheet")
-    p.add_argument("--folder", default="Silver", help="Folder with the catalog files (default: Silver)")
+    p.add_argument("--folder", default="context/silver", help="Folder with the catalog files (default: context/silver)")
     p.add_argument("--delimiter", default=";", help="CSV delimiter (default: ;)")
     return p.parse_args()
 

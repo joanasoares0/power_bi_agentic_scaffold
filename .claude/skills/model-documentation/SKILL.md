@@ -19,7 +19,7 @@ Read `AGENTS.md` before starting.
 
 1. **Save in Desktop** (Ctrl+S) or close Desktop. The skill reads the files.
 2. **Run the audit first** (`model-audit` skill), if there is time. Documenting a model with an error is documenting the error.
-3. Read: `AGENTS.md`, `Silver/` (minutes, `bus-matrix.md`, `measure-catalog.csv`), `*.SemanticModel/definition/` and `*.Report/definition/`.
+3. Read: `AGENTS.md`, `context/silver/` (minutes, `bus-matrix.md`, `measure-catalog.csv`), `*.SemanticModel/definition/` and `*.Report/definition/`.
 
 ## What to generate
 
