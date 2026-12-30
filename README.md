@@ -41,7 +41,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 ├── ATTRIBUTIONS.md            Credits and tools
 ├── .env.example               Target workspace and authentication
 ├── .claude/skills/            Generic skills, one folder per skill
-├── .github/                   Pull request template and workflows
+├── .github/                   Commit and pull request templates, and workflows
 ├── context/
 │   ├── bronze/                Raw project information
 │   ├── silver/                Clean, approved information
@@ -67,6 +67,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 | [`spec-template.md`](.claude/skills/team-practices/references/spec-template.md), in `team-practices` | Write the spec of a feature or change. Specs are saved in `docs/specs/` |
 | [`docs/project/`](docs/project/) | Document the project (`README.md`), each model (`xxx_semantic_model.md`) and each report (`xxx_report.md`) |
 | [`context/open_topics.md`](context/open_topics.md) | Track open questions |
+| [`.github/commit_template.md`](.github/commit_template.md) | Write commit messages in one pattern: types, scopes and examples |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | Describe a pull request: what changed, impact, validation, screenshots and deployment |
 
 ### Skills

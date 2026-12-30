@@ -9,10 +9,11 @@ This scaffold builds on work shared by the Power BI community. Thank you to ever
 | **Rui Romano** | [pbi-dev-factory](https://github.com/RuiRomano/pbi-dev-factory/tree/main) | Examples and boilerplate code (see below), and the spec → review → implement → test way of working |
 | **Ana Leticia Sampaio** | [workshop_Powerbi_IA](https://github.com/analeticiasampaio/workshop_Powerbi_IA/tree/main) | The bronze → silver → `AGENTS.md` flow, and the basis for most of the skills (see below) |
 | **Data Learners** (Antonio Bennati) | [Members area](https://datalearners.com.br/area-de-membros) (in Portuguese, login required) | Reference for data visualization skills |
+| **iuricode** | [padroes-de-commits](https://github.com/iuricode/padroes-de-commits) (MIT License) | The commit types and emojis in `.github/commit_template.md`, translated to English and adapted to Power BI |
 
 ### From pbi-dev-factory
 
-- **Copied as they are:** `scripts/`, `.github/workflows/`, `.env.example`, `src/parameter.yml`, and the examples in `docs/project/example/` and `docs/specs/example/`.
+- **Copied, changing only the workspace name:** `scripts/`, `.github/workflows/`, `.env.example`, `src/parameter.yml`, and the examples in `docs/project/example/` and `docs/specs/example/`.
 - **Adapted:** `.gitignore`, the `team-practices` skill, the documentation and spec templates in `docs/`, and parts of `AGENTS.template.md`.
 
 ### From workshop_Powerbi_IA
@@ -31,6 +32,18 @@ This scaffold builds on work shared by the Power BI community. Thank you to ever
 | `report-theme` | `tema-relatorio` |
 | `model-audit` | `auditoria-modelo` |
 | `model-documentation` | `documentacao-modelo` |
+
+### From padroes-de-commits
+
+Used under the MIT License:
+
+> Copyright (c) 2021-2026 Iuri Silva
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Tools you can use
 
