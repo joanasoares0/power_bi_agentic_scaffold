@@ -193,4 +193,4 @@ SUMMARIZECOLUMNS (
 1. Ask the person to **save in Desktop** (Ctrl+S): that is what writes the PBIP's TMDL.
 2. Ask the person to check the **Git diff**: measures appear in the file of their host table (`tables/_Measures.tmdl` or the fact's file); calculated columns in their table's file; the calculation group in a new file in `tables/`. Check that no measure appeared outside the catalog or outside its host table.
 3. Ask the person to check **one number in a visual**: a card with the acceptance-criterion measure, with its filter, against the reference value in `AGENTS.md`.
-4. Suggest the commit: `measures: calculated columns, approved measures and Period Comparison group`.
+4. Suggest the commit: `:abacus: measures: add calculated columns, approved measures and Period Comparison group`.

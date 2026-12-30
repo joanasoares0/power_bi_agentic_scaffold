@@ -9,7 +9,7 @@ This scaffold builds on work shared by the Power BI community. Thank you to ever
 | **Rui Romano** | [pbi-dev-factory](https://github.com/RuiRomano/pbi-dev-factory/tree/main) | Examples and boilerplate code (see below), and the spec → review → implement → test way of working |
 | **Ana Leticia Sampaio** | [workshop_Powerbi_IA](https://github.com/analeticiasampaio/workshop_Powerbi_IA/tree/main) | The bronze → silver → `AGENTS.md` flow, and the basis for most of the skills (see below) |
 | **Data Learners** (Antonio Bennati) | [Members area](https://datalearners.com.br/area-de-membros) (in Portuguese, login required) | Reference for data visualization skills |
-| **iuricode** | [padroes-de-commits](https://github.com/iuricode/padroes-de-commits) (MIT License) | The commit types and emojis in `.github/commit_template.md`, translated to English and adapted to Power BI |
+| **iuricode** | [padroes-de-commits](https://github.com/iuricode/padroes-de-commits) (MIT License) | The message format and part of the emojis in `.github/commit_template.md`. The types were rewritten for Power BI |
 
 ### From pbi-dev-factory
 

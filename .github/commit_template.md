@@ -1,57 +1,53 @@
-# Commit messages
+# Commit messages for Power BI projects
 
-Based on [Conventional Commits](https://www.conventionalcommits.org) and adapted from [padroes-de-commits](https://github.com/iuricode/padroes-de-commits) (MIT License) for Power BI projects.
-
-## Format
+The type says **which part of the project changed**, because that is what a reviewer needs to know first. The verb says what was done.
 
 ```text
-:emoji: type(optional scope): short description
+:emoji: type(optional scope): verb + what changed
 
-Optional body: what changed, why, and its impact on existing measures and reports.
+Optional body: why, and the impact on existing measures, numbers and reports.
 
-Optional footer: Refs #123, Reviewed-by: Name
+Optional footer: Spec: docs/specs/<file>.md, Refs #123
 ```
 
-| Part | Rule |
-| --- | --- |
-| `:emoji:` | Recommended. The code (`:sparkles:`) or the emoji itself (✨) |
-| `type` | One of the types below |
-| `(scope)` | Optional. The area affected: `model`, `dax`, `report`, `theme`, `context`, `agents`, `skills`, `scripts` |
-| `!` | Optional, before the colon. A breaking change, e.g. a renamed or deleted measure that reports use |
-| `description` | A short summary of what was done. Details go in the body |
-
-Example: `:sparkles: feat(dax): add Average Ticket measure`
+Example: `:abacus: measures(revenue): add Average Ticket`
 
 ## Types
 
-| Type | Emoji | Use it for | Power BI example |
+| Type | Emoji | What changed | Example |
 | --- | --- | --- | --- |
-| `init` | 🎉 `:tada:` | The first commit of the project | `:tada: init: initial commit` |
-| `feat` | ✨ `:sparkles:` | Something new | `:sparkles: feat(report): add Finance page` |
-| `fix` | 🐛 `:bug:` | Correcting an error | `:bug: fix(dax): exclude fees from Items Sold` |
-| `docs` | 📚 `:books:` | Documentation, context and rules only | `:books: docs(context): add minutes of the steering meeting` |
-| `test` | 🧪 `:test_tube:` | Adding or changing tests | `:test_tube: test(model): check revenue against the accounting close` |
-| `perf` | ⚡ `:zap:` | Performance | `:zap: perf(model): remove high-cardinality columns` |
-| `refactor` | ♻️ `:recycle:` | Restructuring without changing any result | `:recycle: refactor(dax): reuse base measures` |
-| `style` | 👌 `:ok_hand:` | Code formatting only, such as DAX indentation | `:ok_hand: style(dax): format measures` |
-| `build` | 📦 `:package:` | Dependencies | `:package: build(scripts): update fabric-cicd` |
-| `ci` | 🧱 `:bricks:` | Workflows and pipelines | `:bricks: ci: run BPA on pull requests` |
-| `chore` | 🔧 `:wrench:` | Settings and maintenance | `:wrench: chore: ignore Power BI cache files` |
-| `raw` | 🗃️ `:card_file_box:` | Data, configuration files and parameters | `:card_file_box: raw: update holidays file` |
-| `cleanup` | 🧹 `:broom:` | Removing commented-out or unnecessary code | `:broom: cleanup(dax): remove commented-out code` |
-| `remove` | 🗑️ `:wastebasket:` | Deleting files or features no longer used | `:wastebasket: remove(report): delete the old Overview page` |
-| `revert` | 💥 `:boom:` | Undoing an earlier commit | `:boom: revert: undo the new calendar` |
-| `security` | 🔒️ `:lock:` | Security | `:lock: security(model): restrict stores by role` |
+| `setup` | 🎉 `:tada:` | The scaffold, adapted to the project | `:tada: setup: adapt scaffold to <project>` |
+| `knowledge` | 🧠 `:brain:` | `context/`: minutes, bus matrix, catalog, open topics | `:brain: knowledge: add minutes of the 2026-12-14 meeting` |
+| `agents` | 🤖 `:robot:` | `AGENTS.md`, `CONVENTIONS.md` and the skills | `:robot: agents: update revenue rules` |
+| `spec` | 📐 `:triangular_ruler:` | `docs/specs/` | `:triangular_ruler: spec: approve returning customers` |
+| `model` | 🧱 `:bricks:` | Tables, columns, relationships, roles, Power Query | `:bricks: model(calendar): add local holidays` |
+| `measures` | 🧮 `:abacus:` | Measures, calculation groups, DAX functions | `:abacus: measures(targets): fix the open month` |
+| `report` | 📊 `:bar_chart:` | Pages, visuals, filters, theme | `:bar_chart: report(finance): add receivables chart` |
+| `test` | 🧪 `:test_tube:` | Data tests and BPA rules | `:test_tube: test: check revenue against the accounting close` |
+| `docs` | 📚 `:books:` | `docs/project/` and the README | `:books: docs: update model documentation` |
+| `deploy` | 🚀 `:rocket:` | Scripts, workflows, `parameter.yml`, environments | `:rocket: deploy: add the production environment` |
+| `chore` | 🔧 `:wrench:` | Maintenance that fits nowhere else | `:wrench: chore: ignore Power BI cache files` |
 
-**Other useful emojis:** 💄 `:lipstick:` report visuals and theme (`feat`) · ♿ `:wheelchair:` accessibility · 🚚 `:truck:` moving or renaming (`chore`) · 🚀 `:rocket:` deployment · 🚧 `:construction:` work in progress · 🔖 `:bookmark:` version tag.
+## Verbs
 
-## Recommendations
+| Verb | When |
+| --- | --- |
+| **add** | Something new |
+| **fix** | A wrong number, a broken visual, an error |
+| **change** | A different rule or behavior. Say in the body who approved it |
+| **refactor** | Reorganized, with the same results |
+| **speed up** | Performance |
+| **rename**, **remove** | Can break what depends on it: see below |
+| **update**, **approve** | Context, specs and documentation |
+| **revert** | Undoes an earlier commit |
 
-- One type per commit. If two apply, consider two commits.
-- Keep the first line very short: the original guide suggests up to 4 words after the type. Put the details in the body.
-- Use full links, never shortened ones.
+## Rules
+
+- **Breaking change: add `!`.** For anything that can break a report or a query, such as renaming or deleting a table, column or measure. List the affected reports in the body. Example: `:abacus: measures!: rename Revenue to Invoiced Revenue`
+- **When numbers change, say so in the body**, with the value before and after. Aggregated values only.
+- **One subject per commit.** Model, measures and report in separate commits whenever each one works on its own.
+- Short first line. Details go in the body.
+- The emoji is optional: decide as a team.
 - Never include secrets or personal data.
 
-## Checking messages automatically (optional)
-
-The original repository has a [`commit-msg` hook](https://github.com/iuricode/padroes-de-commits#-validando-commits-com-o-hook-commit-msg) (in Portuguese) that rejects messages outside this format. It is not included here: each team decides whether to install it.
+The format is based on [Conventional Commits](https://www.conventionalcommits.org) and [padroes-de-commits](https://github.com/iuricode/padroes-de-commits) (MIT License). The types were replaced by the parts of a Power BI project, so tools that expect `feat` and `fix` (e.g. automatic versioning) will not recognize them.

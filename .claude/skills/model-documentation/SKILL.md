@@ -104,7 +104,7 @@ One section per page, in the order of `pages.json`:
 
 1. Show the index of what you will generate and the differences found **before** writing.
 2. After generating, show the diff. The first time they are new files; from then on, the diff shows **what changed in the model** since the last documentation.
-3. Commit: `docs: model and report documentation`.
+3. Commit: `:books: docs: update model and report documentation`.
 
 Before delivering, confirm that:
 

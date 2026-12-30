@@ -126,7 +126,7 @@ Writing rules:
 1. **Show the minutes and the list of doubts before saving:** the "Open questions" items and any passage where you were not sure whether it was a decision or an opinion.
 2. **The person checks it against the transcript.** Ask them to pick three rows from the definitions table and open the minute given in the Source column. If one does not match, all the minutes go back for review.
 3. The minutes are born with `status: draft`. They only become `status: approved` when whoever made the decisions approves them. The skill **never** changes the status to approved on its own: ask for confirmation.
-4. Commit: `knowledge: minutes of the YYYY-MM-DD meeting`.
+4. Commit: `:brain: knowledge: add minutes of the YYYY-MM-DD meeting`.
 
 ## Step 4: take it to AGENTS.md (with approval)
 
@@ -139,7 +139,7 @@ The minutes are the record of the meeting. `AGENTS.md` is the rule the AI follow
    - **Changed rule:** in both, with different content.
    - **Conflict:** the minutes contradict a rule in force. **Stop and ask**: do not decide which one counts.
 2. Show the proposal as a diff of `AGENTS.md`. In the "In the data" column, translate the rule to the model's **real** tables and columns (read the TMDL). If the column does not exist, write that, not an invented name.
-3. Only change it with approval. Separate commit: `agents: rules from the YYYY-MM-DD meeting`.
+3. Only change it with approval. Separate commit: `:robot: agents: update rules from the YYYY-MM-DD meeting`.
 4. Record the open questions in `context/open_topics.md`, and mark as resolved the ones this meeting closed.
 5. If the meeting changed any measure, say that the catalog needs updating through the `bus-matrix` skill, and then the measures through `dax-measures`. This skill does not touch the catalog or the model.
 

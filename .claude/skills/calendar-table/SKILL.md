@@ -303,4 +303,4 @@ RETURN _EndIndex - _StartIndex
    - `Potentially Incomplete History`, if kept, is `Yes` on the first and last flagged dates and `No` on the following day;
    - a visual by `Year Month` shows the months in order (Jan, Feb, Mar…), not alphabetically;
    - `holidays` no longer appears in the table list.
-3. Ask the person to check the Git diff and suggest the commit: `model: calendar table with local holidays and business days`.
+3. Ask the person to check the Git diff and suggest the commit: `:bricks: model(calendar): add calendar with local holidays and business days`.

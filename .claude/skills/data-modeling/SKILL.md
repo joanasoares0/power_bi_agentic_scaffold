@@ -177,4 +177,4 @@ relationship fact_sales_Calendar_Delivery
 1. List the changed files and ask the person to check the **Git diff** before committing. Test according to the testing rules in `team-practices`, comparing with the baseline.
 2. If any column changes to an incompatible type, warn **beforehand** that `cache.abf` must be renamed (see the editing rules). Ask the person to open the PBIP in Desktop: if there is a syntax error, Desktop shows the line.
 3. Ask the person to check **one number** in a simple visual against the acceptance criterion in `AGENTS.md` (e.g. the sum of `Amount` for a closed year). If it does not match, the types or the CSV reading are wrong.
-4. Suggest the commit message, for example: `model: star schema, fixed types, no auto date/time`.
+4. Suggest the commit message, for example: `:bricks: model: add star schema and fix data types`.

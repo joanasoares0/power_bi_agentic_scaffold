@@ -145,6 +145,6 @@ Work on a branch. After each group, show the diff and wait for the go-ahead befo
 2. **Open decisions:** a table **Decision | Who decides | What it blocks**, also recorded in `context/open_topics.md`.
 3. **What was not verified**, e.g. scripts that were adapted but not run.
 4. **Next step:** load the context with `transcript-to-minutes`, or write the first spec with `team-practices`.
-5. Suggest the commit: `setup: scaffold adapted to <project>`.
+5. Suggest the commit: `:tada: setup: adapt scaffold to <project>`.
 
 When nothing is left open, propose removing this skill: the scaffold has done its job.

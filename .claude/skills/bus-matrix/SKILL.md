@@ -190,4 +190,4 @@ Before delivering, check in every direction:
 3. List **"I need your confirmation"**: every `Pending` measure, every ambiguous definition and every column that does not exist in the model yet.
 4. When updating an existing catalog, list what changed: new measures, changed definitions and removed measures. **A changed definition of a measure already created is a change request**: say which DAX measures need to be redone.
 5. Only after approval, change `Status` to `Approved` in the CSV and regenerate the Excel. The DAX step only builds approved measures.
-6. Suggest the commit, for example: `knowledge: bus matrix and measure catalog v1`.
+6. Suggest the commit, for example: `:brain: knowledge: add bus matrix and measure catalog`.

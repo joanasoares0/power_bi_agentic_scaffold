@@ -110,7 +110,7 @@ Start from `report-theme.json`, in this folder. Change only the token values and
    - [ ] Line chart with axis and no labels; column/bar with labels and no axis
    - [ ] Card values in the Dark color, Segoe UI Semibold
    - [ ] In **View → Themes**, the theme appears with the project's name
-3. Commit: `report: project theme`.
+3. Commit: `:bar_chart: report(theme): add project theme`.
 
 ## Changing the theme of an existing report
 
