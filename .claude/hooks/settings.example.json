@@ -17,18 +17,6 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__(powerbi-authoring-remote|plugin_fabric-skills_.*)__.*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/confirm_remote_model_change.py"],
-            "timeout": 10,
-            "onFailure": "block"
-          }
-        ]
-      },
-      {
         "matcher": "Write|Edit",
         "hooks": [
           {

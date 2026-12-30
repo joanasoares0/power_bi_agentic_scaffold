@@ -128,7 +128,7 @@ What to keep from this scaffold:
 
 ### Hooks and guardrails
 
-The rules in `AGENTS.md` depend on the agent following them. [`.claude/hooks/`](.claude/hooks/README.md) suggests hooks and permission rules that enforce the most critical ones, with examples: protecting `.env`, confirming before a deployment or a change to a published model, keeping bronze untouched. **None is active by default.**
+The rules in `AGENTS.md` depend on the agent following them. [`.claude/hooks/`](.claude/hooks/README.md) suggests hooks and permission rules that enforce the most critical ones, with examples: protecting `.env`, confirming before a deployment, keeping bronze untouched. **None is active by default.**
 
 ### MCP servers
 

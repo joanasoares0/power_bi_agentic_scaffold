@@ -133,7 +133,7 @@ Go through every item:
 | `test-data.py` | The model has a `Tests.Run` function. Optional | The function name and how results are read |
 | `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`: ask whether the team wants that |
 | `.github/commit_template.md` | Always | Keep only the chosen option. With option B, convert every message suggested in the skills (search for `commit` in `.claude/skills/`), and the types in the `commit-msg` hook if it is used |
-| `.claude/hooks/` | The team wants rules enforced, not only written | Python command, name of the remote MCP server, limits. Remove the examples nobody chose |
+| `.claude/hooks/` | The team wants rules enforced, not only written | Python command, limits. Remove the examples nobody chose |
 | `docs/` and `context/` templates | Always | Sections, language |
 | `example/` folders and `AGENTS.example.md` | Only as a reference | Remove at the end |
 
