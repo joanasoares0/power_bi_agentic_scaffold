@@ -100,6 +100,7 @@ Defaults, to be changed as needed.
 | **Editing files with Desktop open** | No: close Desktop first <or: save, edit, reload, confirm> |
 | **Branches and commits** | Messages: `<to decide>` option A (by project part) / B (Conventional Commits: `feat`, `fix`...) of `.github/commit_template.md`. Branches: <pattern of names> |
 | **Development workspace** | <name>. May be overwritten without asking: <yes / no> |
+| **MCP server** | <local (default) / remote / none>, as explained in `docs/mcp-setup.md`. Exceptions: <e.g. who works on a Mac> |
 | **CI/CD** | <option 1, 2, 3 or 4 of "CI/CD options" in `README.md`, a combination, or manual publishing>. Tool: <deployment pipelines / Git integration / `fabric-cicd` / Fabric APIs>. Values per environment: <deployment rules / `src/parameter.yml` / variable library / none> |
 | **Guardrails** | <hooks and permission rules turned on, from `.claude/hooks/README.md`, or "None"> |
 | **BPA rules** | <rules in `scripts/bpa/` changed or disabled, and why> |

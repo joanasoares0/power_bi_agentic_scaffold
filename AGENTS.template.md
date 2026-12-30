@@ -135,7 +135,9 @@ One place for the limits used by colors, status words and alerts.
 
 - Use `powerbi-authoring-remote` when authoring against semantic models in Fabric workspaces. The repository is still the source of truth (golden rule 5): bring every change back to `src/`.
 - Use `powerbi-authoring-local` when authoring against semantic models in Power BI Desktop or a PBIP TMDL folder (`src/*.SemanticModel/definition`).
-- These are the names the MCP servers must be registered under. Microsoft's plugins register both as `powerbi-modeling-mcp`: the local one comes with `powerbi-authoring`, the remote one with `fabric-skills`. If only that name is available, check which of the two it is before using it.
+- Use only the server chosen in `CONVENTIONS.md`, row "MCP server". The default is local, declared in `.mcp.json`.
+- Microsoft's plugins register both servers as `powerbi-modeling-mcp`: the local one comes with `powerbi-authoring`, the remote one with `fabric-skills`. If only that name is available, check which of the two it is before using it. See [`docs/mcp-setup.md`](docs/mcp-setup.md).
+- **The local server can also change published models.** Confirm which model is connected before any change.
 
 ## Commits and pull requests
 
@@ -165,10 +167,10 @@ One place for the limits used by colors, status words and alerts.
 | Calendar, holidays, business days                | `calendar-table`        |
 | Measures and calculation groups                  | `dax-measures`          |
 | Colors and fonts                                 | `report-theme`          |
-| Review quality                                   | `model-audit`           |
-| Document                                         | `model-documentation`   |
 | HTML cards and tables, simple Deneb charts       | `html-deneb-visuals`    |
 | Custom executive visuals (Deneb, Vega)           | `dashboard-premium-powerbi` |
+| Review quality                                   | `model-audit`           |
+| Document                                         | `model-documentation`   |
 
 **Microsoft skills, installed separately** (not copied into this repository). How to install them: `references/microsoft-skills.md` in `team-practices`.
 

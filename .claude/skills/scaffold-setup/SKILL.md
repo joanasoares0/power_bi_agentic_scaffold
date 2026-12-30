@@ -43,7 +43,7 @@ If `AGENTS.md` already exists, this is a **resumed setup**: show what is done an
 | Block | What to find out | What it customizes |
 |---|---|---|
 | **1. Project** | Company, business, goal, who asked for it, who builds it. New project or existing model? | `AGENTS.md` |
-| **2. Tools** | Which AI agent? Who has Power BI Desktop, and on Windows? GitHub or another platform? Is there a Fabric workspace? Which MCP servers are set up? | Which scripts, workflows and skills make sense |
+| **2. Tools** | Which AI agent? Who has Power BI Desktop, and on Windows? GitHub or another platform? Is there a Fabric workspace? Which MCP server: local (default), remote or none (see block 2 below)? | `.mcp.json`, `CONVENTIONS.md`, `AGENTS.md`, and which scripts, workflows and skills make sense |
 | **3. Scope** | Which items to keep, going through the tables in Step 3 | What is removed |
 | **4. Conventions** | The kickoff decisions K1 to K5, language, formats, page size, way of working, who approves. Commit messages: option A (by project part) or B (`feat`, `fix`...) of `.github/commit_template.md`? | `CONVENTIONS.md`, `commit_template.md`, commit messages in the skills |
 | **5. BPA rules** | For each conflict below: does the rule change, or does the team's choice? | `scripts/bpa/*.json`, `CONVENTIONS.md`, `model-audit` |
@@ -52,6 +52,21 @@ If `AGENTS.md` already exists, this is a **resumed setup**: show what is done an
 | **8. Report** | Brand, pages, audiences, common filters. Are custom visuals (HTML Content, Deneb) allowed, and does the administrator permit them? Which visual style? Which limits count as good, attention and bad for each KPI? | `AGENTS.md` ("Status thresholds"), `CONVENTIONS.md` ("Custom visuals", "Visual style"), `report-theme`, `html-deneb-visuals`, `dashboard-premium-powerbi` |
 | **9. Quality and delivery** | Data tests? Which environments? Which CI/CD option (see block 9 below)? | `CONVENTIONS.md`, `scripts/`, `src/parameter.yml`, `.github/workflows/` |
 | **10. Guardrails** | Which hooks and permission rules from `.claude/hooks/README.md`? Recommend priority 1. Which operating systems does the team use? | `.claude/settings.json`, `.claude/hooks/` |
+
+### Block 2: choose the MCP server
+
+Read `docs/mcp-setup.md` first. Do not assume the team knows what an MCP server or a plugin is: explain it in one or two sentences, show the "Local or remote" table and ask:
+
+1. Where will the model be changed: in Desktop or the PBIP files, or directly in Fabric?
+2. Does anyone work on a Mac? The local server does not support it.
+3. Does the company allow MCP servers, and the model's data to reach the AI model?
+4. Which Microsoft plugins will be installed? `fabric-skills` brings the remote server with it.
+
+Then, with the answers:
+
+- **Recommend local**, the default, unless the answers point elsewhere. Choose one, not both.
+- **Record the choice** in `CONVENTIONS.md`, row "MCP server", with any exception (e.g. who is on a Mac).
+- **Remote or none:** change or remove `.mcp.json` as described in `docs/mcp-setup.md`, and adjust "Tools" and "Tool routing" in `AGENTS.md`.
 
 ### Block 5: settle the BPA rules before building
 
@@ -111,6 +126,7 @@ Go through every item:
 | `dashboard-premium-powerbi` | The team wants custom executive visuals in Deneb **and** Deneb is allowed (block 8) | Visual style, colors, type |
 | `model-audit` | Always recommended | Rules that do not apply, severities. If custom visuals are not allowed, keep REP15 and remove REP16 |
 | `model-documentation` | There is a handover, or documentation is required | Sections, language |
+| `.mcp.json` | The team uses an MCP server | Local or remote, version, read-only (block 2) |
 | `scripts/bpa/` | Someone can run Windows, or CI uses a Windows runner | The rules settled in block 5 |
 | `deploy.py`, `refresh.py` | Deploying from code to Fabric | Item types, workspace, authentication |
 | `src/parameter.yml` | Optional. The team deploys with `fabric-cicd` **and** values change between environments. If not, remove it (block 9) | Parameter names and the value per environment. The keys (`DEV`, `PRD`) must match `ENVIRONMENT` in `.env` and in the workflows. No secrets |

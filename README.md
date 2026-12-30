@@ -39,6 +39,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 ├── AGENTS.example.md          The same structure, filled in for a fictional company
 ├── CONVENTIONS.template.md    How the team builds: naming, measures, filters
 ├── ATTRIBUTIONS.md            Credits and tools
+├── .mcp.json                  Power BI MCP server: local, by default
 ├── .env.example               Target workspace and authentication
 ├── .claude/skills/            Generic skills, one folder per skill
 ├── .claude/hooks/             Suggested hooks and guardrails, not active by default
@@ -48,6 +49,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 │   ├── silver/                Clean, approved information
 │   └── open_topics.md         Unresolved questions, with owner and status
 ├── docs/
+│   ├── mcp-setup.md           MCP servers and plugins: what they are and how to choose
 │   ├── specs/                 One spec per feature or change
 │   └── project/               Project, model and report documentation
 ├── prompts/                   Reusable prompts
@@ -130,13 +132,15 @@ The rules in `AGENTS.md` depend on the agent following them. [`.claude/hooks/`](
 
 ### MCP servers
 
-MCP servers let the agent work on the semantic model directly. They are not configured here: each person sets up their own.
+MCP servers let the agent work on the semantic model directly. **The local server is configured in [`.mcp.json`](.mcp.json)**, for models in Power BI Desktop or in PBIP files. It does not support macOS.
+
+The team chooses at the start of the project: local, remote or none. [`docs/mcp-setup.md`](docs/mcp-setup.md) explains the difference, what the plugins bring and how to set up each option.
 
 - [Power BI MCP servers](https://learn.microsoft.com/power-bi/developer/mcp/mcp-servers-overview): which ones exist and what each one does
-- [Power BI Modeling MCP server](https://github.com/microsoft/powerbi-modeling-mcp): for models in Power BI Desktop, PBIP folders or Fabric
+- [Power BI Authoring MCP server](https://github.com/microsoft/powerbi-modeling-mcp) (formerly Modeling): the local server
 - How to add a server in [Claude Code](https://code.claude.com/docs/en/mcp) or in [VS Code with GitHub Copilot](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
 
-`AGENTS.template.md` calls them `powerbi-authoring-local` and `powerbi-authoring-remote`. Use those names, or change them there.
+The names are always `powerbi-authoring-local` and `powerbi-authoring-remote`: `dax-measures`, `AGENTS.template.md` and `docs/mcp-setup.md` use them.
 
 ## Getting started
 
@@ -151,6 +155,7 @@ Copy this repository and delete what you will not use. For example, a team that 
 - [ ] **Agent files:** copy `AGENTS.template.md` to `AGENTS.md` and `CONVENTIONS.template.md` to `CONVENTIONS.md`. Claude Code reads `AGENTS.md` directly from version 2.1.277, so you do not need a `CLAUDE.md`. If you have one, it must import `@AGENTS.md`: otherwise Claude Code reads only the `CLAUDE.md`.
 - [ ] **Placeholders:** replace every `<...>` and every row marked *(example)*. The next step can help fill in the business rules.
 - [ ] **Skill content:** replace the generic examples with your own tables, rules and standards. Keep each skill in `.claude/skills/<skill-name>/SKILL.md`: in Claude Code, `/skills` lists the ones it found.
+- [ ] **MCP server:** choose local, remote or none. See [`docs/mcp-setup.md`](docs/mcp-setup.md).
 - [ ] **Workspace:** copy `.env.example` to `.env` and replace `WORKSPACE_DEV` with the name of your development workspace. Change it in `deploy.yml` and `test-data.yml` too.
 - [ ] **Scripts:** review the BPA rules in `scripts/bpa/` (some contradict the skills: `scaffold-setup` lists them), and the item types that `deploy.py` publishes.
 - [ ] **CI/CD:** decide how changes reach each environment, and delete what you do not use. See [CI/CD options](#cicd-options).

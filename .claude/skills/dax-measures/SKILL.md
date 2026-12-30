@@ -1,6 +1,6 @@
 ---
 name: dax-measures
-description: Creates the calculated columns, DAX measures and calculation group of a Power BI model through the Power BI MCP (powerbi-modeling), from the measure catalog (context/silver/measure-catalog.csv). Measures go to the _Measures table, or to the tables they describe when the project is linked to Fabric IQ. Validates each expression before creating it, creates in phases in dependency order and checks the numbers against the reference. Use when the request involves creating, updating or checking DAX measures, calculated columns, averages, % of target, growth, previous month, previous year or calculation groups. Never write DAX that is not in the catalog.
+description: Creates the calculated columns, DAX measures and calculation group of a Power BI model through the Power BI MCP server chosen by the team (powerbi-authoring-local by default), from the measure catalog (context/silver/measure-catalog.csv). Measures go to the _Measures table, or to the tables they describe when the project is linked to Fabric IQ. Validates each expression before creating it, creates in phases in dependency order and checks the numbers against the reference. Use when the request involves creating, updating or checking DAX measures, calculated columns, averages, % of target, growth, previous month, previous year or calculation groups. Never write DAX that is not in the catalog.
 ---
 
 # DAX measures through MCP

@@ -37,6 +37,7 @@ These skills are **installed, not copied into the repository**. The team's own s
 
 - Install only what the project needs. Fabric IQ skills matter when decision K1 in `CONVENTIONS.md` is yes.
 - `fabric-skills` does **not** include `powerbi-report-cli`: reports always need `powerbi-authoring`.
+- **Plugins also bring MCP servers:** `powerbi-authoring` the local one, `fabric-skills` the remote one. See `docs/mcp-setup.md`.
 - List checked on 2026-12-30. It changes often: confirm in the repositories.
 
 ## Install
