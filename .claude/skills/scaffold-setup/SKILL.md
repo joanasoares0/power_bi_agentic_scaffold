@@ -49,7 +49,7 @@ If `AGENTS.md` already exists, this is a **resumed setup**: show what is done an
 | **5. BPA rules** | For each conflict below: does the rule change, or does the team's choice? | `scripts/bpa/*.json`, `CONVENTIONS.md`, `model-audit` |
 | **6. Privacy and security** | Is there personal data? Which law applies? Minimum group size? Row-level security? Is the repository public? | Golden rules, `.gitignore`, what may go in bronze |
 | **7. Business rules** | Is there a briefing, a transcript or a document? If so, use `transcript-to-minutes` instead of asking for definitions one by one | `AGENTS.md` |
-| **8. Report** | Brand, pages, audiences, common filters | `AGENTS.md`, `report-theme` |
+| **8. Report** | Brand, pages, audiences, common filters. Are custom visuals (HTML Content, Deneb) allowed, and does the administrator permit them? Which visual style? Which limits count as good, attention and bad for each KPI? | `AGENTS.md` ("Status thresholds"), `CONVENTIONS.md` ("Custom visuals", "Visual style"), `report-theme`, `html-deneb-visuals`, `dashboard-premium-powerbi` |
 | **9. Quality and delivery** | Data tests? Which environments? Which CI/CD option (see block 9 below)? | `CONVENTIONS.md`, `scripts/`, `src/parameter.yml`, `.github/workflows/` |
 | **10. Guardrails** | Which hooks and permission rules from `.claude/hooks/README.md`? Recommend priority 1. Which operating systems does the team use? | `.claude/settings.json`, `.claude/hooks/` |
 
@@ -107,7 +107,9 @@ Go through every item:
 | `calendar-table` | There is no shared date table at the source | Period, language, holidays, fiscal year, weekend |
 | `dax-measures` | Measures are created through a modeling MCP | Where measures live (K1, K2), catalog or spec as the source |
 | `report-theme` | The team builds reports | Color tokens, fonts and `report-theme.json` |
-| `model-audit` | Always recommended | Rules that do not apply, severities |
+| `html-deneb-visuals` | Native visuals are not enough **and** custom visuals are allowed (block 8) | Palette, templates, allowed visuals. If only one of HTML or Deneb is allowed, remove the templates of the other |
+| `dashboard-premium-powerbi` | The team wants custom executive visuals in Deneb **and** Deneb is allowed (block 8) | Visual style, colors, type |
+| `model-audit` | Always recommended | Rules that do not apply, severities. If custom visuals are not allowed, keep REP15 and remove REP16 |
 | `model-documentation` | There is a handover, or documentation is required | Sections, language |
 | `scripts/bpa/` | Someone can run Windows, or CI uses a Windows runner | The rules settled in block 5 |
 | `deploy.py`, `refresh.py` | Deploying from code to Fabric | Item types, workspace, authentication |

@@ -34,6 +34,8 @@ Power BI work starts from a reviewed spec, is built within the team rules, is pr
 | Copilot, data agents, natural-language questions | `semantic-model-authoring` (Microsoft) |
 | Deciding what a report should look like | [report rules](./references/report-rules.md) + `powerbi-report-cli` (Microsoft) |
 | Colors, fonts, theme file | `report-theme` |
+| HTML cards and tables, simple Deneb charts from templates | `html-deneb-visuals` |
+| Custom executive visuals in Deneb with Vega | `dashboard-premium-powerbi` |
 | Editing PBIR pages, visuals, filters, bookmarks | [report rules](./references/report-rules.md) + `powerbi-report-cli` (Microsoft) |
 | Quality review of model and report | `model-audit` |
 | Publishing, refreshing, CI/CD | [delivery rules](./references/testing-and-delivery-rules.md) + `fabric-cli-core` and `fabric-cli-powerbi` (Microsoft) |

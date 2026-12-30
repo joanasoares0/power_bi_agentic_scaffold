@@ -5,7 +5,7 @@ description: Creates the standard Calendar table of a Power BI model in Power Qu
 
 # Calendar table
 
-The calendar always has the same format. Do not invent another one: use the script below and adjust only the parameters, following the business rules in `AGENTS.md`.
+The calendar always has the same format. Do not invent another one, such as `CALENDAR ( MIN, MAX )` over the fact, which leaves incomplete years: use the script below and adjust only the parameters, following the business rules in `AGENTS.md`.
 
 - **Business day** = Monday to Friday, except the holidays in the `holidays` table.
   - Confirm the rule in `AGENTS.md`: being open on a Saturday does not make it a business day unless the business says so.

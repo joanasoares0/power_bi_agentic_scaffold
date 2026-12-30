@@ -123,6 +123,11 @@ Start from `report-theme.json`, in this folder. Change only the token values and
 
 - If the new theme does not appear, it may be cached: give the file a new name and update its registration.
 
+## HTML and Deneb visuals
+
+- The theme does **not** reach HTML measures. When the palette changes, update the color measures and the HTML templates (`html-deneb-visuals`).
+- Deneb follows the theme only where the spec uses `pbiColor` (`dashboard-premium-powerbi`).
+
 ## Cautions
 
 - **Formatting on the visual beats the theme.** If a visual did not change with the theme, look for `objects` or `visualContainerObjects` in its `visual.json` and remove the local formatting (keep only what is content, such as the title text).

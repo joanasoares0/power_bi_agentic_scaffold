@@ -1,4 +1,4 @@
-# <Project name></project>: project context
+# <Project name>: project context
 
 > **Template. Delete this block once filled in.**
 >
@@ -23,13 +23,13 @@ Read this whole file before any task in this repository. It applies to every con
 
 ## The business
 
-- **Company:** <name></name> is a <type of business></type> in <place></place>, with <number and names of locations, and the opening date of any recent one>.
-- **Volume:** about <number></number> <events></events> per year.
+- **Company:** <name> is a <type of business> in <place>, with <number and names of locations, and the opening date of any recent one>.
+- **Volume:** about <number> <events> per year.
 - **Customers:** <segments, contract types, channels>.
 - **The project:** <what is being built, e.g. a single management report in Power BI>, so that <the problem it solves, e.g. management stops arguing about which spreadsheet is right>.
 - **Who asked for it:** <name (role)> and <name (role)>.
 - **Who builds it:** <name (role)>, with you.
-- **Source of the rules:** the <date></date> meeting (`context/bronze/` and `context/silver/`). The minutes are the approved version.
+- **Source of the rules:** the <date> meeting (`context/bronze/` and `context/silver/`). The minutes are the approved version.
 - If this file and a request conflict, **stop and ask**.
 
 ## Golden rules
@@ -46,7 +46,7 @@ Read this whole file before any task in this repository. It applies to every con
    - Saving or deploying without errors is not proof. Report each check as passed, failed, not run or not applicable.
 5. **The repository is the source of truth**, not the workspace or an open Desktop. Work on a branch, never directly on `main`.
 6. **Ask before anything hard to undo:** deleting or renaming, changing types, storage mode or security, upgrading the compatibility level, overwriting something published.
-7. **Publishing needs an explicit request.** Target: the development workspace only, as set in `CONVENTIONS.md`. Production only through <the pipeline></the>.
+7. **Publishing needs an explicit request.** Target: the development workspace only, as set in `CONVENTIONS.md`. Production only through <the pipeline>.
 8. **Secrets:** never show, save or ask for passwords, tokens or the contents of `.env`.
 9. **Protected files:** do not create, edit or delete anything in `scripts/`. You may run the existing scripts.
 10. **Do not go around an error.** Never delete, disable a rule or weaken a test just to get past it.
@@ -65,11 +65,11 @@ Read this whole file before any task in this repository. It applies to every con
 | **Amount** *(example)*           | Always the amount actually charged                                                                             | **Never** `dim_product[List Price]` × quantity: it overstates revenue                                                                  |
 | **Average Ticket** *(example)*   | Invoiced Revenue ÷ Orders                                                                                     | Per order, not per item                                                                                                                         |
 | **Growth** *(example)*           | Like-for-like: only stores with both periods complete                                                          | New stores stay out of the comparison and are shown as "New store". Show revenue next to volume, so that price increases are not read as growth |
-| **Open month** *(example)*       | Compared up to the same day of the previous month (and of the previous year)                                   | Data goes up to <last data date></last>                                                                                                         |
+| **Open month** *(example)*       | Compared up to the same day of the previous month (and of the previous year)                                   | Data goes up to <last data date>                                                                                                         |
 | **Target** *(example)*           | Grain month × store. State what each target measures (e.g. orders target = orders, revenue target = invoiced) | `fact_target` does not answer by day, contract or product. Open month: target proportional to elapsed business days                           |
 | **Store** *(example)*            | Where the sale happened                                                                                        | `fact_sales[Store ID]`. The salesperson's store is only their home assignment (floating staff)                                                |
 | **Customers** *(example)*        | Three concepts: registered, active, new                                                                        | If the request only says "customers", ask which one                                                                                             |
-| **New Customer** *(example)*     | Registration date in the period **and** at least one order in the period                                 | Never "first order": the data only starts in <first month></first>, so older customers would look new                                           |
+| **New Customer** *(example)*     | Registration date in the period **and** at least one order in the period                                 | Never "first order": the data only starts in <first month>, so older customers would look new                                           |
 | **Age Band** *(example)*         | Age on the order date: 0-17, 18-39, 40-59, 60+                                                                 | Never today's age                                                                                                                               |
 | **Location** *(example)*         | Always City → District                                                                                        | The same district name exists in several cities                                                                                                 |
 | **On-Time Delivery** *(example)* | Business days between order and delivery ≤ the product's deadline                                             | See "On-time rule" below                                                                                                                        |
@@ -81,6 +81,17 @@ Read this whole file before any task in this repository. It applies to every con
 - **Pending items** (blank end date): out of the %, but shown separately.
 - **Fees and cancelled items:** have no deadline, so they stay out.
 - **Split** the result by who is responsible (e.g. internal vs outsourced).
+
+### Status thresholds
+
+One place for the limits used by colors, status words and alerts.
+
+| KPI | Better when | Good | Attention | Bad |
+|---|---|---|---|---|
+| % of target *(example)* | Higher | ≥ 100% | 90–100% | < 90% |
+| Budget pace *(example)* | Close to 100% | 90–110% | > 110% or < 90% | <limit> |
+
+- No data has no color: it is not "bad".
 
 ## Team conventions
 
@@ -105,7 +116,7 @@ Read this whole file before any task in this repository. It applies to every con
 
 ## Acceptance criterion
 
-- <Measure></measure> for <closed period></closed> =  (<source, e.g. the CFO's accounting close>). If it does not match, the model is wrong.
+- <Measure> for <closed period> = **<exact value>** (<source, e.g. the CFO's accounting close>). If it does not match, the model is wrong.
 - <Indicator with a complex rule, e.g. % on time> checked by hand on a sample.
 
 ## Tools
@@ -156,6 +167,8 @@ Read this whole file before any task in this repository. It applies to every con
 | Colors and fonts                                 | `report-theme`          |
 | Review quality                                   | `model-audit`           |
 | Document                                         | `model-documentation`   |
+| HTML cards and tables, simple Deneb charts       | `html-deneb-visuals`    |
+| Custom executive visuals (Deneb, Vega)           | `dashboard-premium-powerbi` |
 
 **Microsoft skills, installed separately** (not copied into this repository). How to install them: `references/microsoft-skills.md` in `team-practices`.
 
@@ -173,7 +186,7 @@ Read this whole file before any task in this repository. It applies to every con
 | Folder                  | What it holds                                                            |
 | ----------------------- | ------------------------------------------------------------------------ |
 | `src/`                | PBIP projects: `*.SemanticModel` and `*.Report` folders              |
-| `<data folder>/*.csv` | Data extracted on <date></date>, period <from></from> to <to></to>       |
+| `<data folder>/*.csv` | Data extracted on <date>, period <from> to <to>       |
 | `context/bronze/`     | Raw transcripts, briefings and documents. Never edited                   |
 | `context/silver/`     | Approved minutes and rules, bus matrix, measure catalog, audits          |
 | `context/open_topics.md` | Unresolved questions, with owner and status                           |

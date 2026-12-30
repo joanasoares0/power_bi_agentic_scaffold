@@ -9,7 +9,7 @@ For writing drafts in the catalog and for reviewing DAX. On an existing model, i
 - Build on base measures: one definition per business rule.
 - One argument per line when it does not fit on a single line.
 - Comments only for business rules the code does not show.
-- Format through the format string, not `FORMAT`, which turns the number into text.
+- Format through the format string, not `FORMAT`, which turns the number into text. Exception: measures that return HTML (`html-deneb-visuals`).
 
 ```dax
 High Discount Revenue (%) =
@@ -37,6 +37,7 @@ RETURN
 | `+ 0` or `COALESCE ( ..., 0 )` | Leave it blank, unless the business asks for zero |
 
 - Never leave `EVALUATEANDLOG` in a model.
+- **Do not remove filters without a reason.** `ALL`, `ALLSELECTED` or `REMOVEFILTERS` around a measure is a frequent cause of "the slicer does not work". When it is intentional (e.g. global ranking), say so in the description.
 
 ## What gives wrong numbers
 

@@ -106,6 +106,8 @@ Each rule has an ID, a severity and who fixes it.
 | DAX15 | No two measures with the same definition, or that only point to another | Warning | `bus-matrix` |
 | DAX16 | Columns written with the table, measures without it | Info | catalog → `dax-measures` |
 | DAX17 | No `1 - x / y`, no `EVALUATEANDLOG`, `TREATAS` instead of `INTERSECT` | Warning | catalog → `dax-measures` |
+| DAX18 | Color and status measures handle blank and use the thresholds in `AGENTS.md` | Warning | catalog → `dax-measures` |
+| DAX19 | `REMOVEFILTERS`, `ALL` or `ALLSELECTED` only where the description explains why | Warning | catalog → `dax-measures` |
 
 - "catalog → `dax-measures`" means: fix the DAX in the catalog first (`bus-matrix` skill) and only then in the model.
 
@@ -127,6 +129,8 @@ Each rule has an ID, a severity and who fixes it.
 | REP11 | No unused custom visuals | Info | report |
 | REP12 | "Show items with no data" off, unless justified; few Top N and advanced filters per page | Info | report |
 | REP13 | No bars that do not start at zero, no dual axis with different units | Error | report |
+| REP15 | Custom visuals (HTML, Deneb and others) only as allowed in `CONVENTIONS.md`; no external URL, font, image or script | Error | `html-deneb-visuals` |
+| REP16 | HTML and Deneb visuals show a state for no data, and status is never color alone | Warning | `html-deneb-visuals` / `dashboard-premium-powerbi` |
 
 - "report" means: fixed in the report files, following the report rules in `team-practices` and Microsoft's `powerbi-report-cli`, which also has a complete design checklist.
 

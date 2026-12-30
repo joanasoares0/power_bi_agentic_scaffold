@@ -9,6 +9,7 @@ The team's rules for any report work. The technical how-to is in Microsoft's `po
 - **Common filters** defined in `AGENTS.md` are available on every page.
 - **Page size and number of visuals:** as in `CONVENTIONS.md`.
 - **Colors and fonts** come from the theme (`report-theme`), not from each visual.
+- **Native visual first.** Custom visuals only when a native one is not enough and `CONVENTIONS.md` allows it: `html-deneb-visuals` for templates, `dashboard-premium-powerbi` for custom compositions.
 - **Ambiguous terms carry a qualifier** in every title (e.g. Invoiced or Received).
 - **No business logic in the report.** A missing calculation is a measure, through the catalog (`bus-matrix`).
 - **Privacy:** no visual lists people row by row.

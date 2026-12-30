@@ -13,6 +13,7 @@ The measure catalog is the **source of truth**. This skill:
 Read `AGENTS.md` before starting. If the catalog and `AGENTS.md` disagree, **stop and ask**.
 
 - Read [dax-standards](./references/dax-standards.md) before writing or reviewing any DAX, including catalog drafts.
+- For common requests (variance, pace, status color, ranking, LTV, churn, RFM), start from [dax-patterns](./references/dax-patterns.md).
 - **Project with no catalog:** propose creating one (`bus-matrix`). If the person prefers not to, the approved spec takes its place, and the rest of this skill still applies.
 
 > Table, column and measure names in this skill (`fact_sales`, `Invoiced Revenue`...) are **examples**. Always use the real names from the project's catalog and model.
@@ -88,7 +89,7 @@ If `_Measures` does not exist yet, create it before phase 2:
 |---|---|---|
 | `ID` | Annotation `CatalogID` | Traceability: the `ID` links the measure in the model to the catalog row |
 | `Measure` | Object name | Exactly the same, with accents, `%` and capitals. Other measures reference it by name |
-| `Type` | Where to create it | `Calculated column` → `column_operations` in its table. `Base measure` and `Derived measure` → `measure_operations` in the host table. `Time intelligence` with `SELECTEDMEASURE()` → calculation group item (Step 6). `Time intelligence` without `SELECTEDMEASURE()` → regular measure in the host table |
+| `Type` | Where to create it | `Calculated column` → `column_operations` in its table. `Base measure` and `Derived measure` → `measure_operations` in the host table. `Presentation` → the host table too, in its own folder, with `Business Definition` saying which visual uses it. `Time intelligence` with `SELECTEDMEASURE()` → calculation group item (Step 6). `Time intelligence` without `SELECTEDMEASURE()` → regular measure in the host table |
 | `Fact Table` | Where the data comes from | Use it to check the columns used. It decides where the measure goes only when the project is linked to Fabric IQ (Step 2) |
 | `Folder` | `displayFolder` | Exactly as written |
 | `Business Definition` | `description` | Catalog text, not rewritten. It shows in the fields pane tooltip |
@@ -177,6 +178,20 @@ SUMMARIZECOLUMNS (
     "Pending Deliveries", [Pending Deliveries]
 )
 ```
+
+## When there is no MCP
+
+- Deliver a TMDL block ready to paste into the TMDL view, inside the host table (Step 2):
+
+```tmdl
+	/// <business definition from the catalog>
+	measure 'Average Ticket' = DIVIDE ( [Invoiced Revenue], [Orders] )
+		formatString: #,0.00
+		displayFolder: Revenue
+```
+
+- Offer the DAX on its own too, for whoever creates it by hand.
+- Say that it was **not validated**, and give the query to test it.
 
 ## Gate: how to deliver
 

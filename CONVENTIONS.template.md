@@ -90,6 +90,8 @@ Defaults, to be changed as needed.
 | **Theme** | <path of the theme file> |
 | **Page size** | <1920 × 1080 / 1280 × 720> |
 | **Visuals per page** | Target 12, limit 20 |
+| **Custom visuals** | <none / only certified / list: Deneb, HTML Content>. Confirm with the administrator and in embedded reports |
+| **Visual style** | <Executive Dark / Editorial Light / Brand Premium> |
 
 ### Way of working
 

@@ -22,7 +22,9 @@ Leave the semantic model as a clean **star schema**, following modeling best pra
 
 1. **Without MCP, Power BI Desktop must be closed.** If Desktop is open, it overwrites your edits on save. Ask the person to close it and confirm. If `CONVENTIONS.md` allows working with it open, follow [changing-a-model](./references/changing-a-model.md).
 2. **Work on a branch** (e.g. `model`), never directly on `main`.
-3. Read **all** the files in `*.SemanticModel/definition/`: `model.tmdl`, `relationships.tmdl` and `tables/*.tmdl`.
+3. **Never assume names.** Know the real model before proposing anything:
+   - With MCP: `ListConnections` → `ListLocalInstances` → `Connect`, then list tables, relationships and measures.
+   - With files, read **all** the files in `*.SemanticModel/definition/`: `model.tmdl`, `relationships.tmdl` and `tables/*.tmdl`.
 4. **Check decisions K1 (Fabric IQ) and K3 (table names)** in `CONVENTIONS.md`. If they are still open, ask before creating or naming tables. The examples here use prefixes (`fact_`, `dim_`).
 5. If any business information is missing, **ask**. Do not invent rules.
 6. **New model or new subject area:** agree on the design before building. Collect the purpose, the grain, the priority metrics, the sources, the security and the storage mode.
@@ -60,6 +62,7 @@ Check the `partition ... = m` of each table.
 | **Date/Time in the fact** | Create a date-only column to relate to the calendar: e.g. `Order Date` and `Delivery Date` (`type date`). Dates of events that have not happened yet may be blank |
 | **Date in YYYYMMDD format** | When it arrives as a number, convert it: `Date.FromText(Text.From([Registration Date]), [Format = "yyyyMMdd"])` |
 | **Keys** | Int64 when the ID is a number. Text IDs (`AB1000001`) stay text: do not invent a new key |
+| **Dirty status and categories** | Clean spaces and variants at the source or in Power Query (`Text.Trim`, a mapping table): `Active`, `active ` and `ACTIVE` are one value |
 | **File path** | A hard-coded path breaks on someone else's machine. Recommend a parameter such as `DataFolder` |
 
 Example of date-only columns in the fact (M):

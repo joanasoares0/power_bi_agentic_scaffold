@@ -99,7 +99,7 @@ One row per measure or calculated column, with these columns, in this order:
 |---|---|---|
 | `ID` | Fixed code, never reused | `M05` |
 | `Measure` | Exact name that goes into the model | `Received Revenue` |
-| `Type` | Base measure · Derived measure · Time intelligence · Calculated column | `Base measure` |
+| `Type` | Base measure · Derived measure · Time intelligence · Calculated column · Presentation (color, status or HTML, with no business rule) | `Base measure` |
 | `Process` | Row of the bus matrix | `Cash receipt` |
 | `Folder` | Display folder in the model | `Revenue` |
 | `Business Definition` | One sentence, in the business's own words | `The money that reaches the bank, on the date expected by the contract term` |
