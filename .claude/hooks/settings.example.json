@@ -1,0 +1,64 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Edit(.env)",
+      "Edit(/scripts/**)"
+    ],
+    "ask": [
+      "Bash(*deploy.py*)",
+      "Bash(*refresh.py*)",
+      "Bash(fab *)",
+      "PowerShell(*deploy.py*)",
+      "PowerShell(*refresh.py*)",
+      "PowerShell(fab *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__(powerbi-authoring-remote|plugin_fabric-skills_.*)__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/confirm_remote_model_change.py"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect_bronze.py"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/validate_json.py"],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/remind_agents_update.py"],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

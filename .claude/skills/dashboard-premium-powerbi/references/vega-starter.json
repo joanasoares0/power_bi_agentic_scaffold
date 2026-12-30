@@ -1,0 +1,91 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v5.json",
+  "description": "Revenue against target, with the monthly trend",
+  "background": "transparent",
+  "signals": [
+    { "name": "pad", "update": "max(12, min(24, width * 0.035))" },
+    { "name": "isCompact", "update": "width < 420 || height < 150" },
+    { "name": "kpiSize", "update": "isCompact ? 26 : 36" },
+    { "name": "sparkX", "update": "width * 0.52" },
+    { "name": "goodFrom", "value": 1 },
+    { "name": "attentionFrom", "value": 0.9 },
+    { "name": "cAccent", "update": "pbiColor(0)" },
+    { "name": "cGood", "update": "pbiColor('good')" },
+    { "name": "cAttention", "update": "pbiColor('neutral')" },
+    { "name": "cBad", "update": "pbiColor('bad')" },
+    { "name": "cText", "value": "#111827" },
+    { "name": "cMuted", "value": "#4B5563" },
+    { "name": "cSurface", "value": "#FFFFFF" },
+    { "name": "cBorder", "value": "#E5E7EB" }
+  ],
+  "data": [
+    { "name": "dataset" },
+    {
+      "name": "series",
+      "source": "dataset",
+      "transform": [
+        { "type": "filter", "expr": "isValid(datum['Revenue'])" },
+        { "type": "joinaggregate", "fields": ["Year Month Number"], "ops": ["max"], "as": ["lastKey"] },
+        { "type": "collect", "sort": { "field": "Year Month Number" } }
+      ]
+    },
+    { "name": "lastPoint", "source": "series", "transform": [{ "type": "filter", "expr": "datum['Year Month Number'] === datum.lastKey" }] },
+    {
+      "name": "agg",
+      "source": "dataset",
+      "transform": [
+        { "type": "aggregate", "fields": ["Revenue", "Target", "Revenue"], "ops": ["sum", "sum", "valid"], "as": ["actual", "target", "rows"] },
+        { "type": "formula", "as": "attainment", "expr": "datum.target > 0 ? datum.actual / datum.target : null" },
+        { "type": "formula", "as": "status", "expr": "datum.attainment === null ? 'No target' : datum.attainment >= goodFrom ? 'On track' : datum.attainment >= attentionFrom ? 'Attention' : 'Below target'" },
+        { "type": "formula", "as": "statusColor", "expr": "datum.attainment === null ? cMuted : datum.attainment >= goodFrom ? cGood : datum.attainment >= attentionFrom ? cAttention : cBad" }
+      ]
+    },
+    { "name": "aggValid", "source": "agg", "transform": [{ "type": "filter", "expr": "datum.rows > 0" }] }
+  ],
+  "scales": [
+    { "name": "x", "type": "point", "domain": { "data": "series", "field": "Year Month Number", "sort": true }, "range": [{ "signal": "sparkX" }, { "signal": "width - pad - 8" }] },
+    { "name": "y", "type": "linear", "zero": false, "domain": { "data": "series", "field": "Revenue" }, "range": [{ "signal": "height - pad - 12" }, { "signal": "pad + 18" }] }
+  ],
+  "marks": [
+    {
+      "name": "surface", "type": "rect",
+      "encode": { "update": { "x": { "value": 0 }, "y": { "value": 0 }, "width": { "signal": "width" }, "height": { "signal": "height" }, "cornerRadius": { "value": 12 }, "fill": { "signal": "cSurface" }, "stroke": { "signal": "cBorder" } } }
+    },
+    {
+      "name": "emptyState", "type": "text",
+      "encode": { "update": { "x": { "signal": "width / 2" }, "y": { "signal": "height / 2" }, "align": { "value": "center" }, "baseline": { "value": "middle" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 13 }, "fill": { "signal": "cMuted" }, "text": { "signal": "length(data('series')) === 0 ? 'No data for the current selection' : ''" } } }
+    },
+    {
+      "name": "trendArea", "type": "area", "from": { "data": "series" },
+      "encode": { "update": { "x": { "scale": "x", "field": "Year Month Number" }, "y": { "scale": "y", "field": "Revenue" }, "y2": { "signal": "height - pad - 4" }, "fill": { "signal": "cAccent" }, "fillOpacity": { "value": 0.1 } } }
+    },
+    {
+      "name": "trendLine", "type": "line", "from": { "data": "series" },
+      "encode": { "update": { "x": { "scale": "x", "field": "Year Month Number" }, "y": { "scale": "y", "field": "Revenue" }, "stroke": { "signal": "cAccent" }, "strokeWidth": { "value": 2.5 } } }
+    },
+    {
+      "name": "lastDot", "type": "symbol", "from": { "data": "lastPoint" },
+      "encode": { "update": { "x": { "scale": "x", "field": "Year Month Number" }, "y": { "scale": "y", "field": "Revenue" }, "size": { "value": 70 }, "fill": { "signal": "cAccent" }, "stroke": { "signal": "cSurface" }, "strokeWidth": { "value": 2 }, "tooltip": { "signal": "{'Month': datum['Year Month'], 'Revenue': pbiFormat(datum['Revenue'], '#,0')}" } } }
+    },
+    {
+      "name": "label", "type": "text", "from": { "data": "aggValid" },
+      "encode": { "update": { "x": { "signal": "pad" }, "y": { "signal": "pad + 10" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 12 }, "fontWeight": { "value": 600 }, "fill": { "signal": "cMuted" }, "text": { "value": "REVENUE" } } }
+    },
+    {
+      "name": "kpi", "type": "text", "from": { "data": "aggValid" },
+      "encode": { "update": { "x": { "signal": "pad" }, "y": { "signal": "pad + 18 + kpiSize" }, "font": { "value": "Segoe UI" }, "fontSize": { "signal": "kpiSize" }, "fontWeight": { "value": 700 }, "fill": { "signal": "cText" }, "text": { "signal": "pbiFormatAutoUnit(datum.actual, '#,0.00')" } } }
+    },
+    {
+      "name": "statusDot", "type": "symbol", "from": { "data": "aggValid" },
+      "encode": { "update": { "x": { "signal": "pad + 5" }, "y": { "signal": "pad + 38 + kpiSize" }, "size": { "value": 80 }, "fill": { "signal": "datum.statusColor" } } }
+    },
+    {
+      "name": "status", "type": "text", "from": { "data": "aggValid" },
+      "encode": { "update": { "x": { "signal": "pad + 16" }, "y": { "signal": "pad + 42 + kpiSize" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 13 }, "fontWeight": { "value": 600 }, "fill": { "signal": "cText" }, "text": { "signal": "datum.status + (datum.attainment === null ? '' : '  ' + pbiFormat(datum.attainment, '0.0%'))" } } }
+    },
+    {
+      "name": "target", "type": "text", "from": { "data": "aggValid" },
+      "encode": { "update": { "x": { "signal": "pad" }, "y": { "signal": "pad + 64 + kpiSize" }, "opacity": { "signal": "isCompact || !(datum.target > 0) ? 0 : 1" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 12 }, "fill": { "signal": "cMuted" }, "text": { "signal": "datum.target > 0 ? 'Target ' + pbiFormatAutoUnit(datum.target, '#,0.00') : ''" } } }
+    }
+  ]
+}

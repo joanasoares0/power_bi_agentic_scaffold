@@ -41,6 +41,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 ├── ATTRIBUTIONS.md            Credits and tools
 ├── .env.example               Target workspace and authentication
 ├── .claude/skills/            Generic skills, one folder per skill
+├── .claude/hooks/             Suggested hooks and guardrails, not active by default
 ├── .github/                   Commit and pull request templates, and workflows
 ├── context/
 │   ├── bronze/                Raw project information
@@ -67,7 +68,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 | [`spec-template.md`](.claude/skills/team-practices/references/spec-template.md), in `team-practices` | Write the spec of a feature or change. Specs are saved in `docs/specs/` |
 | [`docs/project/`](docs/project/) | Document the project (`README.md`), each model (`xxx_semantic_model.md`) and each report (`xxx_report.md`) |
 | [`context/open_topics.md`](context/open_topics.md) | Track open questions |
-| [`.github/commit_template.md`](.github/commit_template.md) | Write commit messages in one pattern, made for Power BI: `model`, `measures`, `report`, `knowledge`... The skills already suggest messages in it |
+| [`.github/commit_template.md`](.github/commit_template.md) | Write commit messages in one pattern. The team chooses: by project part (`model`, `measures`, `report`...) or Conventional Commits (`feat`, `fix`...) |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | Describe a pull request: what changed, impact, validation, screenshots and deployment |
 
 ### Skills
@@ -122,6 +123,10 @@ What to keep from this scaffold:
 - **The workflows included here deploy to Dev only.** Test and Prod are up to you.
 
 `scaffold-setup` asks which option the team chose, records it in `CONVENTIONS.md` and removes what is not needed.
+
+### Hooks and guardrails
+
+The rules in `AGENTS.md` depend on the agent following them. [`.claude/hooks/`](.claude/hooks/README.md) suggests hooks and permission rules that enforce the most critical ones, with examples: protecting `.env`, confirming before a deployment or a change to a published model, keeping bronze untouched. **None is active by default.**
 
 ### MCP servers
 

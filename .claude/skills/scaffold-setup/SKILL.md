@@ -45,12 +45,13 @@ If `AGENTS.md` already exists, this is a **resumed setup**: show what is done an
 | **1. Project** | Company, business, goal, who asked for it, who builds it. New project or existing model? | `AGENTS.md` |
 | **2. Tools** | Which AI agent? Who has Power BI Desktop, and on Windows? GitHub or another platform? Is there a Fabric workspace? Which MCP servers are set up? | Which scripts, workflows and skills make sense |
 | **3. Scope** | Which items to keep, going through the tables in Step 3 | What is removed |
-| **4. Conventions** | The kickoff decisions K1 to K5, language, formats, page size, way of working, who approves | `CONVENTIONS.md` |
+| **4. Conventions** | The kickoff decisions K1 to K5, language, formats, page size, way of working, who approves. Commit messages: option A (by project part) or B (`feat`, `fix`...) of `.github/commit_template.md`? | `CONVENTIONS.md`, `commit_template.md`, commit messages in the skills |
 | **5. BPA rules** | For each conflict below: does the rule change, or does the team's choice? | `scripts/bpa/*.json`, `CONVENTIONS.md`, `model-audit` |
 | **6. Privacy and security** | Is there personal data? Which law applies? Minimum group size? Row-level security? Is the repository public? | Golden rules, `.gitignore`, what may go in bronze |
 | **7. Business rules** | Is there a briefing, a transcript or a document? If so, use `transcript-to-minutes` instead of asking for definitions one by one | `AGENTS.md` |
 | **8. Report** | Brand, pages, audiences, common filters | `AGENTS.md`, `report-theme` |
 | **9. Quality and delivery** | Data tests? Which environments? Which CI/CD option (see block 9 below)? | `CONVENTIONS.md`, `scripts/`, `src/parameter.yml`, `.github/workflows/` |
+| **10. Guardrails** | Which hooks and permission rules from `.claude/hooks/README.md`? Recommend priority 1. Which operating systems does the team use? | `.claude/settings.json`, `.claude/hooks/` |
 
 ### Block 5: settle the BPA rules before building
 
@@ -113,6 +114,8 @@ Go through every item:
 | `src/parameter.yml` | Optional. The team deploys with `fabric-cicd` **and** values change between environments. If not, remove it (block 9) | Parameter names and the value per environment. The keys (`DEV`, `PRD`) must match `ENVIRONMENT` in `.env` and in the workflows. No secrets |
 | `test-data.py` | The model has a `Tests.Run` function. Optional | The function name and how results are read |
 | `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`: ask whether the team wants that |
+| `.github/commit_template.md` | Always | Keep only the chosen option. With option B, convert every message suggested in the skills (search for `commit` in `.claude/skills/`), and the types in the `commit-msg` hook if it is used |
+| `.claude/hooks/` | The team wants rules enforced, not only written | Python command, name of the remote MCP server, limits. Remove the examples nobody chose |
 | `docs/` and `context/` templates | Always | Sections, language |
 | `example/` folders and `AGENTS.example.md` | Only as a reference | Remove at the end |
 
@@ -128,6 +131,7 @@ Work on a branch. After each group, show the diff and wait for the go-ahead befo
 4. **Settings:** update `.env.example` with the variable names and no real values. The person creates `.env`: never ask for its contents.
 5. **Removals:** list the files, ask for confirmation, delete them, and then remove every mention of them in `AGENTS.md`, `README.md` and the other skills.
 6. **README:** rewrite it for the project. It should no longer describe a scaffold. Keep `ATTRIBUTIONS.md`.
+7. **Guardrails, last:** turn on the chosen hooks and rules by following `.claude/hooks/README.md`. They come last because the `scripts/` rule would block point 3. Show the person each one working. Each person runs the `git config` command for the Git hooks on their own computer.
 
 ## Step 5: check
 
@@ -145,6 +149,6 @@ Work on a branch. After each group, show the diff and wait for the go-ahead befo
 2. **Open decisions:** a table **Decision | Who decides | What it blocks**, also recorded in `context/open_topics.md`.
 3. **What was not verified**, e.g. scripts that were adapted but not run.
 4. **Next step:** load the context with `transcript-to-minutes`, or write the first spec with `team-practices`.
-5. Suggest the commit: `:tada: setup: adapt scaffold to <project>`.
+5. Suggest the commit, in the chosen pattern: `:tada: setup: adapt scaffold to <project>` (A) or `:tada: init: adapt scaffold to <project>` (B).
 
 When nothing is left open, propose removing this skill: the scaffold has done its job.

@@ -21,3 +21,6 @@ demos.md
 
 # Tools downloaded by scripts/bpa/bpa.ps1
 /scripts/bpa/_tools/
+
+# Personal Claude Code settings
+/.claude/settings.local.json
