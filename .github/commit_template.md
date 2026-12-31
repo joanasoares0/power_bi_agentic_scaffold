@@ -24,7 +24,7 @@ Optional footer: Spec: docs/specs/<file>.md, Refs #123
 | Type | Emoji | What changed | Example |
 | --- | --- | --- | --- |
 | `setup` | 🎉 `:tada:` | The scaffold, adapted to the project | `:tada: setup: adapt scaffold to <project>` |
-| `knowledge` | 🧠 `:brain:` | `context/`: minutes, bus matrix, catalog, open topics | `:brain: knowledge: add minutes of the 2026-12-14 meeting` |
+| `knowledge` | 🧠 `:brain:` | `context/`: minutes, bus matrix, catalog, open topics | `:brain: knowledge: add minutes of the 2026-12-03 meeting` |
 | `agents` | 🤖 `:robot:` | `AGENTS.md`, `CONVENTIONS.md` and the skills | `:robot: agents: update revenue rules` |
 | `spec` | 📐 `:triangular_ruler:` | `docs/specs/` | `:triangular_ruler: spec: approve returning customers` |
 | `model` | 🧱 `:bricks:` | Tables, columns, relationships, roles, Power Query | `:bricks: model(calendar): add local holidays` |
@@ -55,7 +55,7 @@ The description starts with a verb:
 | `init` | 🎉 `:tada:` | The first commit, or the scaffold setup | `:tada: init: adapt scaffold to <project>` |
 | `feat` | ✨ `:sparkles:` | Something new | `:sparkles: feat(report): add Finance page` |
 | `fix` | 🐛 `:bug:` | Correcting an error | `:bug: fix(dax): exclude fees from Items Sold` |
-| `docs` | 📚 `:books:` | Documentation, context and rules | `:books: docs(context): add minutes of the 2026-12-14 meeting` |
+| `docs` | 📚 `:books:` | Documentation, context and rules | `:books: docs(context): add minutes of the 2026-12-03 meeting` |
 | `test` | 🧪 `:test_tube:` | Tests | `:test_tube: test(model): check revenue against the accounting close` |
 | `perf` | ⚡ `:zap:` | Performance | `:zap: perf(model): remove high-cardinality columns` |
 | `refactor` | ♻️ `:recycle:` | Reorganizing, with the same results | `:recycle: refactor(dax): reuse base measures` |

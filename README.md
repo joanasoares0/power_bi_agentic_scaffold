@@ -27,7 +27,7 @@ flowchart LR
 
 The [`transcript-to-minutes`](.claude/skills/transcript-to-minutes/SKILL.md) skill takes bronze to silver and then proposes the changes to `AGENTS.md`. Run it again whenever new information arrives, so that `AGENTS.md` stays current. It handles meeting transcripts, briefings and other documents.
 
-To see the whole flow, follow the example: [raw transcript](<context/bronze/example/2026-12-14 Steering meeting - management report.md>) → [minutes](<context/silver/example/2026-12-14 Steering meeting - management report - minutes.md>) → [bus matrix](context/silver/example/bus-matrix.md) and [measure catalog](context/silver/example/measure-catalog.csv) → [`AGENTS.md`](AGENTS.example.md).
+To see the whole flow, follow the example: [raw transcript](<context/bronze/example/2026-12-03 Kickoff - cinema performance report.md>) → [minutes](<context/silver/example/2026-12-03 Kickoff - cinema performance report - minutes.md>) → [bus matrix](context/silver/example/bus-matrix.md) and [measure catalog](context/silver/example/measure-catalog.csv) → [`AGENTS.md`](AGENTS.example.md) → [spec](docs/specs/example/spend-per-head-202612.md) → [documentation](docs/project/example/README.md).
 
 > Do not commit confidential or personal data to bronze if the repository is public or widely shared.
 
@@ -43,7 +43,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 ├── .env.example               Target workspace and authentication
 ├── .claude/skills/            Generic skills, one folder per skill
 ├── .claude/hooks/             Suggested hooks and guardrails, not active by default
-├── .github/                   Commit and pull request templates, and workflows
+├── .github/                   Commit and pull request templates, workflows and their shared setup
 ├── context/
 │   ├── bronze/                Raw project information
 │   ├── silver/                Clean, approved information
@@ -57,7 +57,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 └── src/                       Your PBIP project, and parameter.yml (optional)
 ```
 
-`AGENTS.example.md` and the `example/` folders in `context/` and `docs/` show finished documents from other projects. Use them as a reference, then delete them. The documents in `docs/` mention files of the original project that are not included here.
+`AGENTS.example.md` and the `example/` folders in `context/` and `docs/` tell one complete story, about an invented company called Farol Cinemas. Use them as a reference, then delete them. There is no model or report behind them, so the files they mention in `src/` do not exist.
 
 ## What is included
 
@@ -85,25 +85,32 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 | | [`data-modeling`](.claude/skills/data-modeling/SKILL.md) | Designs, reviews and fixes the star schema |
 | | [`calendar-table`](.claude/skills/calendar-table/SKILL.md) | Creates the calendar, with holidays and business days |
 | | [`dax-measures`](.claude/skills/dax-measures/SKILL.md) | Creates measures from the approved catalog |
+| | [`dax-performance`](.claude/skills/dax-performance/SKILL.md) | Finds why a measure, visual or page is slow, and proves the fix |
+| | [`impact-analysis`](.claude/skills/impact-analysis/SKILL.md) | Shows who uses an object before it is renamed or deleted |
 | **3. Report** | [`report-theme`](.claude/skills/report-theme/SKILL.md) | Creates and applies the report theme |
+| | [`html-deneb-visuals`](.claude/skills/html-deneb-visuals/SKILL.md) | Builds HTML, SVG and simple Deneb visuals from templates |
+| | [`dashboard-premium-powerbi`](.claude/skills/dashboard-premium-powerbi/SKILL.md) | Designs custom executive visuals in Deneb with Vega |
 | **4. Quality and delivery** | [`model-audit`](.claude/skills/model-audit/SKILL.md) | Audits the model and report, without fixing anything |
 | | [`model-documentation`](.claude/skills/model-documentation/SKILL.md) | Generates the project documentation |
 
-Some tasks, such as designing report pages, rely on Microsoft's own skills. They are installed separately: see [microsoft-skills.md](.claude/skills/team-practices/references/microsoft-skills.md).
+Some tasks, such as designing report pages, rely on Microsoft's own skills. They are installed separately: see [microsoft-skills.md](.claude/skills/team-practices/references/microsoft-skills.md). Optional plugins from the community are in [community-skills.md](.claude/skills/team-practices/references/community-skills.md).
 
 ### Scripts and workflows
 
 | Script | What it does | Workflow |
 | --- | --- | --- |
-| [`scripts/bpa/bpa.ps1`](scripts/bpa/bpa.ps1) | Checks models and reports against best practice rules. **Windows only** | `bpa.yml` |
+| [`scripts/bpa/bpa.ps1`](scripts/bpa/bpa.ps1) | Checks models and reports against [best practice rules](scripts/bpa/README.md). **Windows only** | `bpa.yml` |
 | [`scripts/deploy.py`](scripts/deploy.py) | Deploys the models and reports in `src/` to a Fabric workspace | `deploy.yml` |
 | [`scripts/refresh.py`](scripts/refresh.py) | Refreshes the deployed models | `deploy.yml` |
-| [`scripts/test-data.py`](scripts/test-data.py) | Checks that every measure of the deployed models evaluates, and runs the `Tests.Run` function of the models that have one. A model without it gives a warning. Template and instructions: [`scripts/tests/`](scripts/tests/README.md) | `test-data.yml` |
+| [`scripts/test-data.py`](scripts/test-data.py) | Checks that every measure of the deployed models evaluates, and runs the `Tests.Run` function of the models that have one. A model without it gives a warning. Template and instructions: [`scripts/tests/`](scripts/tests/README.md) | `deploy.yml`, or `test-data.yml` to run only the tests |
 
-- `pr-validation.yml` chains them: BPA → deploy and refresh → tests. **It deploys to the development workspace** on every non-draft pull request to `main` that changes `src/`. Runs wait for each other, because the workspace is shared. Pull requests from forks only run BPA. A manual run only deploys if you tick `deploy`.
+- `pr-validation.yml` chains them: BPA → deploy, refresh and test → result. **It deploys to the development workspace** on every non-draft pull request to `main` that changes `src/`, `scripts/` or `.github/`, once `src/` has a model or report. Deployments wait for each other, because the workspace is shared. Pull requests from forks only run BPA. A manual run only deploys if you tick `deploy`.
+- **To block a merge that fails,** protect `main` and make **`result`** the required check. Only that one: GitHub counts the other jobs as passed when they are skipped.
+- **The deployment runs code of the pull request with your credentials.** In a repository where not everyone should have that access, add required reviewers to the `DEV` environment.
+- The Python scripts share `scripts/fab_client.py`, and the workflows share `.github/actions/fabric-setup/`. If you keep one of them, keep what it shares.
 - `copilot-setup-steps.yml` prepares the environment for the GitHub Copilot cloud agent.
 
-**BPA tools:** Tabular Editor and FAB Inspector are not in this repository. `bpa.ps1` downloads them to `scripts/bpa/_tools/` (about 50 MB) the first time it runs, so that run needs internet access. The folder is in `.gitignore`: do not commit it. To update the tools, delete the folder and run the script again.
+**BPA tools:** Tabular Editor and FAB Inspector are not in this repository. `bpa.ps1` downloads them to `scripts/bpa/_tools/` (about 50 MB) the first time it runs, so that run needs internet access. The folder is in `.gitignore`: do not commit it. The versions are fixed in `bpa.ps1`, with the hash of each download. To update one, change its version, address and hash there.
 
 The scripts and workflows are generic examples of what is possible. Adapt them and test them on your side before relying on them.
 
@@ -120,7 +127,7 @@ This scaffold does not impose a deployment process. Microsoft describes [four op
 
 What to keep from this scaffold:
 
-- **You deploy with `fabric-cicd`** (possible in options 1, 2 and 4): keep `scripts/deploy.py`. Keep [`src/parameter.yml`](src/parameter.yml) only if values change between environments. The example replaces a parameter called `Environment` ([documentation](https://microsoft.github.io/fabric-cicd/latest/how_to/parameterization/)).
+- **You deploy with `fabric-cicd`** (possible in options 1, 2 and 4): keep `scripts/deploy.py`. Keep [`src/parameter.yml`](src/parameter.yml) only if values change between environments. The example replaces a parameter called `ServerName` ([documentation](https://microsoft.github.io/fabric-cicd/latest/how_to/parameterization/)).
 - **You do not** (e.g. option 3): delete `src/parameter.yml`. `deploy.py` is only useful to publish to the Dev workspace.
 - **You use Azure DevOps:** delete `.github/workflows/` and call the scripts from your own pipeline. See the [Azure DevOps tutorial](https://learn.microsoft.com/fabric/cicd/tutorial-fabric-cicd-azure-devops) and [build pipelines for PBIP](https://learn.microsoft.com/power-bi/developer/projects/projects-build-pipelines).
 - **The workflows included here deploy to Dev only.** Test and Prod are up to you.
@@ -149,7 +156,7 @@ The names are always `powerbi-authoring-local` and `powerbi-authoring-remote`: `
 
 ### 1. Select
 
-Copy this repository and delete what you will not use. For example, a team that does not deploy from code can drop `deploy.py`, `refresh.py`, `test-data.py` and their workflows. `pr-validation.yml` calls `bpa.yml`, `deploy.yml` and `test-data.yml`: remove the matching job there too, or GitHub rejects the workflow. If you remove a skill, also remove it from the tables in `AGENTS.template.md` and `team-practices`.
+Copy this repository and delete what you will not use. For example, a team that does not deploy from code can drop `deploy.py`, `refresh.py`, `test-data.py` and their workflows. `pr-validation.yml` calls `bpa.yml` and `deploy.yml`. If you delete one, remove its job there too, and its lines in the `result` job, or GitHub rejects the workflow. If you remove a skill, also remove it from the tables in `AGENTS.template.md` and `team-practices`.
 
 ### 2. Adapt
 

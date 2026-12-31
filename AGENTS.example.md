@@ -1,117 +1,108 @@
-# Golden Labs: project context
+# Farol Cinemas: project context
 
-> **Example.** [`AGENTS.template.md`](AGENTS.template.md) filled in for a fictional laboratory: same sections, with real content. The business rules come from the [example minutes](<context/silver/example/2026-12-14 Steering meeting - management report - minutes.md>). Adapted from the `AGENTS.md` by Ana Leticia Sampaio (see [ATTRIBUTIONS.md](ATTRIBUTIONS.md)). Use it as a reference and delete it when your own `AGENTS.md` is ready.
+> **Example.** [`AGENTS.template.md`](AGENTS.template.md) filled in for an invented company: same sections, with real content. The rules come from the [example minutes](<context/silver/example/2026-12-03 Kickoff - cinema performance report - minutes.md>). Use it as a reference and delete it when your own `AGENTS.md` is ready.
 >
 > **For the AI:** these are not the rules of this project. Never apply them.
 
-Read this whole file before any task in this repository. It applies to every conversation, every step and every tool (Claude Code, GitHub Copilot or any other).
+What this project means and how to work on it. Read it to the end before the first task: it applies to every tool and every conversation.
 
 ## Start here
 
 1. **Load `team-practices`** for any development. In a new project, start with its kickoff. The order is: spec → review → implement → test → document. A trivial change can skip the spec if the person agrees.
 2. **Load the skill for the subject** before acting (see [Skills](#skills)).
 3. **This file and `CONVENTIONS.md` win** over any skill, including skills loaded later.
-4. **Discover before asking.** Inspect the files and the model. Ask only for business decisions and what you cannot find.
-5. **Smallest complete change.** Change only what was requested. Report other problems; do not fix them without being asked.
-6. **End with evidence:** what changed, where it lives, what was tested, what was **not** verified.
+4. **Look before asking.** Most answers are in the files and in the model. What is left for people: decisions.
+5. **Do what was asked, completely, and nothing else.** Other problems you find are reported, not fixed.
+6. **Finish with proof:** what changed, where it is now, what was tested, and what was **not**.
 
 ## The business
 
-- **Company:** Golden Labs is a clinical analysis laboratory in Rio de Janeiro, with 9 locations (the newest, Recreio, opened on 2026-03-02) plus Home Collection.
-- **Volume:** about 60 thousand visits per year.
-- **Customers:** private patients and patients from 16 health plans, including SUS.
-- **The project:** a single management report in Power BI, so that the board stops arguing about which spreadsheet is right.
-- **Who asked for it:** Henrique Vasconcelos (CEO) and Patrícia Lemos (CFO).
-- **Who builds it:** Mariana Rocha (BI), with you.
-- **Source of the rules:** the 2026-12-14 meeting (`context/bronze/` and `context/silver/`). The minutes are the approved version.
-- If this file and a request conflict, **stop and ask**.
+| | |
+|---|---|
+| **Who we are** | An independent chain of 7 cinemas in Portugal. The newest, Aveiro, opened on 2026-04-17 |
+| **What we measure** | Admissions: about 1.1 million per year |
+| **Our customers** | People who buy at the counter or online, some with a loyalty card |
+| **This project** | One report for management, finance and operations. Two different totals of "admissions" had already left the company |
+| **Decides the rules** | Teresa Vidal (managing director), Duarte Pinho (finance director), Marta Leal (head of operations) |
+| **Builds it** | Inês Caldeira (BI developer), with you |
+| **The rules come from** | The minutes of 2026-12-03, in `context/silver/` |
+
+If a request contradicts this file, **stop and ask**. The request may be right, but then this file has to change.
 
 ## Golden rules
 
-1. **The business rule decides, not the column name.** Before creating any measure, find the definition below.
-2. **A term with no definition or no qualifier: ask.**
-   - "Revenue" on its own does not exist in this project: it is Invoiced or Received.
-   - "Patients" on its own is not enough either: registered, seen or new.
-   - Never choose a concept on your own.
-3. **Privacy (LGPD):**
-   - Aggregated data only, with at least 10 patients per group.
-   - Never list patients row by row, neither in the report nor in the DAX queries you run through MCP.
-   - To check a number, use totals.
-4. **Nothing is "done" without a check.** Every step ends with a human checking (Git diff, or a number against the reference).
-   - Saving or deploying without errors is not proof. Report each check as passed, failed, not run or not applicable.
+1. **Definitions come from people.** Look for the term below before you calculate it. A column called `Revenue` does not say which revenue it is.
+2. **Two possible meanings: ask.** Never choose for them, and never leave the ambiguity in a name.
+3. **Nobody can be identified (GDPR).** Only totals of 20 or more people, in the report **and in the queries you run to check something**. No lists of people, not even short ones.
+4. **It is done when someone confirmed it.** A person reviews the difference in Git, or compares a number with its reference. "It saved" and "it was published" confirm nothing. For each check, say: passed, failed, not run or not applicable.
 5. **The repository is the source of truth**, not the workspace or an open Desktop. Work on a branch, never directly on `main`.
-6. **Ask before anything hard to undo:** deleting or renaming, changing types, storage mode or security, upgrading the compatibility level, overwriting something published.
-7. **Publishing needs an explicit request.** Target: the development workspace only, as set in `CONVENTIONS.md`. Production is not defined yet: ask.
-8. **Secrets:** never show, save or ask for passwords, tokens or the contents of `.env`.
-9. **Protected files:** do not create, edit or delete anything in `scripts/`. You may run the existing scripts.
-10. **Do not go around an error.** Never delete, disable a rule or weaken a test just to get past it.
+6. **Ask before what is hard to undo:** delete, rename, change a type, the storage mode or the security, raise the compatibility level, replace something published.
+7. **Publish only when asked,** and only to the development workspace set in `CONVENTIONS.md`. Production goes through the release pipeline, started by Duarte Pinho.
+8. **Secrets stay secret.** Do not open `.env`, and do not ask for, show or write down a password or token.
+9. **`scripts/` is protected.** Run what is there. Do not create, change or delete anything in it.
+10. **An error is information.** Do not make it disappear by deleting, turning off a rule or changing a test.
 
 ## Approved definitions
 
-- **Rule:** short, testable and in the business's words.
-- **In the data:** the real table, column or function, plus the trap to avoid.
+- **Rule:** what the business decided, in its words. It can be checked.
+- **In the data:** how to calculate it here, and the mistake that is easy to make.
 
 | Term | Rule | In the data |
 |---|---|---|
-| **Visit** | One time the patient came in | `DISTINCTCOUNT(fact_visits[Visit ID])`. Never `COUNTROWS`: each row is an item |
-| **Tests Performed** | Sum of the quantity, without fees. Quantity 0 = cancelled | `SUM(fact_visits[Quantity])` excluding `dim_test[Department] = "Reception"` |
-| **Invoiced Revenue** | Amount charged, by visit date | `SUM(fact_visits[Amount])` by visit date. Fees are included |
-| **Received Revenue** | Amount charged, by visit date + the health plan's payment term | `dim_health_plan[Payment Term (days)]`. It is a forecast from the contract, not actual settlement |
-| **Amount** | Always the amount charged on the visit | **Never** `dim_test[Private Price]` × quantity (+40%) |
-| **Average Ticket** | Invoiced Revenue ÷ Visits | Per visit, not per test |
-| **Growth** | Same locations: only those with both periods complete | Recreio stays out of the comparison and is shown as a new location. Revenue next to volume (6% price increase in January 2026) |
-| **Open month** | Compared up to the same day of the previous month (and of the previous year) | Data goes up to 2026-12-10 |
-| **Target** | Grain month × location. Visits target = visits. Revenue target = invoiced | `fact_target` does not answer by day, health plan or test. Open month: target proportional to elapsed business days |
-| **Location** | Where the visit happened | `fact_visits[Location ID]`. The receptionist's location is only an assignment |
-| **Patients** | Three concepts: registered, seen, new | If the request only says "patients", ask which one |
-| **New Patient** | Registration date in the period **and** at least one visit in the period | Never "first visit": the data starts in January 2025 |
-| **Age Band** | Age on the visit date: 0-17, 18-39, 40-59, 60+ | Never today's age |
-| **Patient location** | Always City → District | "Centro" exists in 3 cities |
-| **Result on time** | Business days between visit and release ≤ the test's deadline | See "On-time rule" below |
-| **Health plan status** | For the list of contracts in force | Never filter history by `Status = "Active"` |
+| **Admissions** | Tickets scanned at the door | `fact_tickets[Status] = "Scanned"`. Counting every row includes no-shows and refunds |
+| **Tickets Sold** | Every ticket sold, except refunded ones | `fact_tickets[Status] <> "Refunded"` |
+| **Net Box Office** | Price paid for the ticket, without VAT and without the booking fee | `fact_tickets[Net Price]`. Not `Price`, which has VAT, and not `Booking Fee` |
+| **Cinema day** | The day of the screening. Before 04:00, the day before | `[Cinema Day]`, in every fact. Not `Purchase Date` |
+| **Film week** | Thursday to Wednesday | `'Calendar'[Film Week]` |
+| **Open week** | Compared up to the same weekday, with the previous week and the same week of last year | Never a part of a week with a complete one |
+| **Occupancy** | All admissions ÷ all seats on sale. Cancelled screenings do not count | Divide the totals. The seats are in `fact_screenings`: in `fact_tickets` they would repeat in every ticket |
+| **Spend per Head** | Concessions without VAT ÷ admissions | `fact_concessions[Net Amount]`. By cinema and day only: blank by film |
+| **Same-cinema growth** | By month, only cinemas open during the whole month in both years. The total is next to it | `dim_cinema[Opened On]` and `[Closed Periods]`. Aveiro is out until it has a year to compare with, and Évora is out in February and March |
+| **Budget** | By cinema and month, for admissions and net box office | `fact_budget`. Until there is a method for an open month, compare closed months only |
+| **Film** | One line per film, with its versions below | `dim_film[Film]` → `[Version]`. The key is the version |
+| **Active Members** | **Not defined:** 6 or 12 months? | Do not build. See `context/open_topics.md` |
 
-### On-time rule
+### Status thresholds
 
-- **Business day:** Monday to Friday, except the dates in `holidays_rj.csv` (national, state, municipal and optional holidays). Saturday does not count: the lab opens, but only for collection.
-- **Pending results** (blank release date): out of the %, but shown separately.
-- **Fees and cancelled tests:** have no result, so they stay out.
-- **Split** the result by Internal vs Partner lab.
+| KPI | Better when | Good | Attention | Bad |
+|---|---|---|---|---|
+| % of budget, closed months | Higher | ≥ 100% | 90–100% | < 90% |
+
+- No data has no color: it is not "bad".
 
 ## Team conventions
 
 **Read `CONVENTIONS.md` together with this file.** It records how this team builds: Fabric IQ, where measures live, table names, embedding, slicers or filter pane, formats and way of working.
 
-- For Claude Code to load it automatically with this file, keep this import: @CONVENTIONS.md
+- For Claude Code to load it automatically with this file, the real one keeps an import here: `@CONVENTIONS.md`
 - If the file does not exist, or a kickoff decision is still `<to decide>`, ask before doing work that depends on it.
 
 ## The report
 
-| Page | Who it is for | Content |
+| Page | Who it is for | The question it answers |
 |---|---|---|
-| Overview | CEO | Invoiced Revenue, Visits, Average Ticket, Patients Seen, New Patients, % of target; vs previous month and year |
-| Finance | CFO (executives only) | Invoiced vs Received, by health plan and payment term, SUS share, fees, received in the coming months |
-| Locations and Targets | Executives and managers | Actual vs target by location, same-location growth, Recreio as a new location |
-| Patients | Executives and managers | Registered, seen, new, age band, City → District |
-| Results | Executives and managers | % on time by department, Internal vs Partner, pending |
+| Week | Managing director | Are we doing well this week? |
+| Cinemas | Finance director | How did each cinema do this month, against the budget and last year? |
+| Programme | Head of operations | Which films and which hours fill the rooms? |
 
-- **Filters on every page:** period, location and health plan. The target does not respond to health plan.
-- **Titles:** revenue always appears with its qualifier (Invoiced or Received).
-- **Audience of the first version:** executives.
-- **Out of scope:** WhatsApp bot (phase 2) and access by location for managers. If someone asks, record it and do not build it.
+- **Filters on every page:** cinema and dates
+- **Who sees what:** cinema managers see only their own cinema. The others see everything
+- **Not in this version:** forecast by film, distributor settlements, spend per head by film. If someone asks for one, write it down in `context/open_topics.md` and do not build it.
 
 ## Acceptance criterion
 
-- Invoiced Revenue for 2025 = **R$ 4,237,874.85** (the CFO's accounting close). If it does not match, the model is wrong.
-- % of results on time checked by hand on a sample.
+**Net Box Office, 2025 = €6,318,402.17** (audited accounts, confirmed by Duarte Pinho).
+
+While it does not match, nothing else about the model is trusted. "About 1.1 million admissions" is only an order of magnitude.
 
 ## Tools
 
-| Task                                                     | Use                                             |
-| -------------------------------------------------------- | ----------------------------------------------- |
-| Model in Power BI Desktop or in a local PBIP/TMDL folder | `powerbi-authoring-local` (MCP)               |
-| Model published in a Fabric workspace                    | Publish from `src/` with the scripts below. `powerbi-authoring-remote` (MCP) only if the team chose it, to read and test |
-| Quality check (BPA), Windows only                        | `.\scripts\bpa\bpa.ps1 -src @('.\src')`     |
-| Deploy / refresh / data tests                            | `python scripts/deploy.py` / `python scripts/refresh.py` / `python scripts/test-data.py`, from the repository root |
+| Task | Use |
+|---|---|
+| Model in Power BI Desktop or in a local PBIP/TMDL folder | `powerbi-authoring-local` (MCP) |
+| Model published in a Fabric workspace | Publish from `src/` with the scripts below. `powerbi-authoring-remote` (MCP) only if the team chose it, to read and test |
+| Quality check (BPA), Windows only | `.\scripts\bpa\bpa.ps1 -src @('.\src')` |
+| Deploy / refresh / data tests | `python scripts/deploy.py` / `python scripts/refresh.py` / `python scripts/test-data.py`, from the repository root |
 
 - One way of working per task: never mix file edits and live changes.
 - If a tool is missing, say so and use the files. Do not improvise another route.
@@ -133,13 +124,13 @@ Read this whole file before any task in this repository. It applies to every con
 
 ## Code review
 
-- **Honor the spec.** Find the development spec linked in the pull request or matching the affected artifacts in [`docs/specs/`](docs/specs/). If a spec exists, review the changes against its goal, scope, approach, acceptance checks and approved deviations. Flag missing requirements, behavior that contradicts the spec and out-of-scope changes. Do not invent requirements when no matching spec exists.
-- **Ensure the [`team-practices`](.claude/skills/team-practices/SKILL.md) are applied**, together with `CONVENTIONS.md`. Especially:
-  - **Semantic model developments:** the [modeling standards](.claude/skills/data-modeling/references/modeling-standards.md) and the [DAX standards](.claude/skills/dax-measures/references/dax-standards.md).
-  - **Report developments:** the [report rules](.claude/skills/team-practices/references/report-rules.md).
-- **Check that tests and validation evidence cover the spec acceptance checks** ([testing rules](.claude/skills/team-practices/references/testing-and-delivery-rules.md)). E.g. new measures should implement `Tests.Run` assertions, which `scripts/test-data.py` runs.
-- **Keep review read-only.** Do not modify files, deploy artifacts or refresh data. Focus findings on issues introduced or worsened by the changes; do not request unrelated cleanup or redesign.
-- **Ground each finding** in the changed code and the specific spec requirement or team rule it violates. Explain the impact and a concrete correction.
+A review reads and comments. It does not edit, publish or refresh.
+
+- **Start from the spec:** the one linked in the pull request, or the one in [`docs/specs/`](docs/specs/) about the same objects. Does the change do what was agreed, all of it, and only that? With no spec, review the change against the rules and do not guess what was intended.
+- **Then the rules:** this file, `CONVENTIONS.md` and [`team-practices`](.claude/skills/team-practices/SKILL.md). For the model, the [modeling](.claude/skills/data-modeling/references/modeling-standards.md) and [DAX](.claude/skills/dax-measures/references/dax-standards.md) standards. For the report, the [report rules](.claude/skills/team-practices/references/report-rules.md).
+- **Then the proof:** a result for each acceptance check, and a row in `Tests.Run` for each new measure ([how](scripts/tests/README.md)).
+- **Comment on what this change caused.** An old problem is worth a line at the end, not a request.
+- **A useful comment** says where, which rule, what will go wrong, and what to do.
 
 ## Skills
 
@@ -151,7 +142,11 @@ Read this whole file before any task in this repository. It applies to every con
 | Tables, relationships, security, sources         | `data-modeling`         |
 | Calendar, holidays, business days                | `calendar-table`        |
 | Measures and calculation groups                  | `dax-measures`          |
+| Slow measure, visual or page                     | `dax-performance`       |
+| Before renaming or deleting: who uses it         | `impact-analysis`       |
 | Colors and fonts                                 | `report-theme`          |
+| HTML cards, SVG in tables, simple Deneb charts   | `html-deneb-visuals`    |
+| Custom executive visuals (Deneb, Vega)           | `dashboard-premium-powerbi` |
 | Review quality                                   | `model-audit`           |
 | Document                                         | `model-documentation`   |
 
@@ -159,7 +154,7 @@ Read this whole file before any task in this repository. It applies to every con
 
 | When                                          | Skill                                          |
 | --------------------------------------------- | ---------------------------------------------- |
-| Test, speed up or prepare a model for Copilot | `semantic-model-authoring`                   |
+| Test a model or prepare it for Copilot        | `semantic-model-authoring`                   |
 | Design, edit or preview a report              | `powerbi-report-cli`                         |
 | Publish, refresh, workspaces                  | `fabric-cli-core` and `fabric-cli-powerbi` |
 
@@ -168,19 +163,16 @@ Read this whole file before any task in this repository. It applies to every con
 
 ## Where everything is
 
-| Folder                  | What it holds                                                            |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `src/`                | PBIP projects: `*.SemanticModel` and `*.Report` folders              |
-| `data/*.csv`           | Data extracted on 2026-12-11, period 2025-01-02 to 2026-12-10 (not included in this example) |
-| `context/bronze/`     | Raw transcripts, briefings and documents. Never edited                   |
-| `context/silver/`     | Approved minutes and rules, bus matrix, measure catalog, audits          |
-| `context/open_topics.md` | Unresolved questions, with owner and status                           |
-| `CONVENTIONS.md`      | The team's choices and kickoff decisions                                 |
-| `docs/specs/`         | Development specs, one per feature, change or refactor                   |
-| `docs/project/`       | Generated project documentation. Do not edit by hand                     |
-| `scripts/`            | Validation, deployment and tests. Protected                              |
-| `scripts/bpa/bpa.ps1` | Windows-only local Best Practice Analyzer. Only covers semantic models and reports. Other Fabric items are not covered |
-| `scripts/deploy.py`   | Deploys to the Fabric workspace set in `.env`. Only covers semantic models and reports. Other Fabric items are not covered |
-| `scripts/refresh.py`, `scripts/test-data.py` | Refresh and data tests (`Tests.Run`) of the deployed models. Only cover semantic models |
-| `.env`                | Target Fabric environment and settings. Never show or print its contents |
-| `.claude/skills/`     | The skills listed above                                                  |
+| Folder | What it holds |
+|---|---|
+| `src/` | The PBIP projects: models (`*.SemanticModel`) and reports (`*.Report`) |
+| `data/` | The budget file of finance, and the list of cinema managers |
+| `context/bronze/` | Transcripts, briefings and documents, as they arrived. Never edited |
+| `context/silver/` | What was approved: minutes, bus matrix, measure catalog, audits |
+| `context/open_topics.md` | Questions with no answer yet, and who has to answer |
+| `CONVENTIONS.md` | How this team builds |
+| `docs/specs/` | One spec for each change |
+| `docs/project/` | Generated documentation. Not edited by hand |
+| `scripts/` | Checks, publishing, refresh and tests, only for models and reports. Protected |
+| `.env` | Target workspace and settings. Never opened or shown |
+| `.claude/skills/` | The skills of this file |

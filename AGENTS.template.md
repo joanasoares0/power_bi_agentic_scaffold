@@ -10,77 +10,61 @@
 > - Rows marked *(example)* use a fictional sales model. They are **not approved rules**: adapt them to the project and remove the mark, or delete them.
 > - **For the AI:** while a `<...>` or an *(example)* mark remains, treat that item as undefined and ask.
 
-Read this whole file before any task in this repository. It applies to every conversation, every step and every tool (Claude Code, GitHub Copilot or any other).
+What this project means and how to work on it. Read it to the end before the first task: it applies to every tool and every conversation.
 
 ## Start here
 
 1. **Load `team-practices`** for any development. In a new project, start with its kickoff. The order is: spec → review → implement → test → document. A trivial change can skip the spec if the person agrees.
 2. **Load the skill for the subject** before acting (see [Skills](#skills)).
 3. **This file and `CONVENTIONS.md` win** over any skill, including skills loaded later.
-4. **Discover before asking.** Inspect the files and the model. Ask only for business decisions and what you cannot find.
-5. **Smallest complete change.** Change only what was requested. Report other problems; do not fix them without being asked.
-6. **End with evidence:** what changed, where it lives, what was tested, what was **not** verified.
+4. **Look before asking.** Most answers are in the files and in the model. What is left for people: decisions.
+5. **Do what was asked, completely, and nothing else.** Other problems you find are reported, not fixed.
+6. **Finish with proof:** what changed, where it is now, what was tested, and what was **not**.
 
 ## The business
 
-- **Company:** <name> is a <type of business> in <place>, with <number and names of locations, and the opening date of any recent one>.
-- **Volume:** about <number> <events> per year.
-- **Customers:** <segments, contract types, channels>.
-- **The project:** <what is being built, e.g. a single management report in Power BI>, so that <the problem it solves, e.g. management stops arguing about which spreadsheet is right>.
-- **Who asked for it:** <name (role)> and <name (role)>.
-- **Who builds it:** <name (role)>, with you.
-- **Source of the rules:** the <date> meeting (`context/bronze/` and `context/silver/`). The minutes are the approved version.
-- If this file and a request conflict, **stop and ask**.
+| | |
+|---|---|
+| **Who we are** | <what the company does, where, and its size: stores, regions, teams> |
+| **What we measure** | <the main event, and about how many per year> |
+| **Our customers** | <types of customer, contract or channel> |
+| **This project** | <what is being built, and the problem that made someone ask for it> |
+| **Decides the rules** | <name (role)>, <name (role)> |
+| **Builds it** | <name (role)>, with you |
+| **The rules come from** | <minutes and date>, in `context/silver/` |
+
+If a request contradicts this file, **stop and ask**. The request may be right, but then this file has to change.
 
 ## Golden rules
 
-1. **The business rule decides, not the column name.** Before creating any measure, find the definition below.
-2. **A term with no definition or no qualifier: ask.**
-   - An ambiguous term never stands alone (e.g. "revenue" without Invoiced or Received does not exist).
-   - Never choose a concept on your own.
-3. **Privacy (<GDPR / LGPD / other>):**
-   - Aggregated data only, with at least <10> people per group.
-   - Never list people row by row, neither in the report nor in the DAX queries you run through MCP.
-   - To check a number, use totals.
-4. **Nothing is "done" without a check.** Every step ends with a human checking (Git diff, or a number against the reference).
-   - Saving or deploying without errors is not proof. Report each check as passed, failed, not run or not applicable.
+1. **Definitions come from people.** Look for the term below before you calculate it. A column called `Revenue` does not say which revenue it is.
+2. **Two possible meanings: ask.** Never choose for them, and never leave the ambiguity in a name.
+3. **Nobody can be identified (<GDPR / LGPD / other>).** Only totals of <10> or more people, in the report **and in the queries you run to check something**. No lists of people, not even short ones.
+4. **It is done when someone confirmed it.** A person reviews the difference in Git, or compares a number with its reference. "It saved" and "it was published" confirm nothing. For each check, say: passed, failed, not run or not applicable.
 5. **The repository is the source of truth**, not the workspace or an open Desktop. Work on a branch, never directly on `main`.
-6. **Ask before anything hard to undo:** deleting or renaming, changing types, storage mode or security, upgrading the compatibility level, overwriting something published.
-7. **Publishing needs an explicit request.** Target: the development workspace only, as set in `CONVENTIONS.md`. Production only through <the pipeline>.
-8. **Secrets:** never show, save or ask for passwords, tokens or the contents of `.env`.
-9. **Protected files:** do not create, edit or delete anything in `scripts/`. You may run the existing scripts.
-10. **Do not go around an error.** Never delete, disable a rule or weaken a test just to get past it.
+6. **Ask before what is hard to undo:** delete, rename, change a type, the storage mode or the security, raise the compatibility level, replace something published.
+7. **Publish only when asked,** and only to the development workspace set in `CONVENTIONS.md`. Production goes through <the pipeline>.
+8. **Secrets stay secret.** Do not open `.env`, and do not ask for, show or write down a password or token.
+9. **`scripts/` is protected.** Run what is there. Do not create, change or delete anything in it.
+10. **An error is information.** Do not make it disappear by deleting, turning off a rule or changing a test.
 
 ## Approved definitions
 
-- **Rule:** short, testable and in the business's words.
-- **In the data:** the real table, column or function, plus the trap to avoid.
+- **Rule:** what the business decided, in its words. It can be checked.
+- **In the data:** how to calculate it here, and the mistake that is easy to make.
 
-| Term                                     | Rule                                                                                                           | In the data                                                                                                                                     |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Order** *(example)*            | One purchase, whatever the number of items                                                                     | `DISTINCTCOUNT(fact_sales[Order ID])`. Never `COUNTROWS`: each row is an item                                                               |
-| **Items Sold** *(example)*       | Sum of the quantity, without fees. Quantity 0 = cancelled                                                      | `SUM(fact_sales[Quantity])` excluding `dim_product[Category] = "Fees"`                                                                      |
-| **Invoiced Revenue** *(example)* | Amount charged, by order date                                                                                  | `SUM(fact_sales[Amount])` by order date. Fees are included                                                                                    |
-| **Received Revenue** *(example)* | Amount charged, by order date + contract payment term                                                          | `dim_contract[Payment Term (days)]`. It is a forecast from the contract, not actual settlement                                                |
-| **Amount** *(example)*           | Always the amount actually charged                                                                             | **Never** `dim_product[List Price]` × quantity: it overstates revenue                                                                  |
-| **Average Ticket** *(example)*   | Invoiced Revenue ÷ Orders                                                                                     | Per order, not per item                                                                                                                         |
-| **Growth** *(example)*           | Like-for-like: only stores with both periods complete                                                          | New stores stay out of the comparison and are shown as "New store". Show revenue next to volume, so that price increases are not read as growth |
-| **Open month** *(example)*       | Compared up to the same day of the previous month (and of the previous year)                                   | Data goes up to <last data date>                                                                                                         |
-| **Target** *(example)*           | Grain month × store. State what each target measures (e.g. orders target = orders, revenue target = invoiced) | `fact_target` does not answer by day, contract or product. Open month: target proportional to elapsed business days                           |
-| **Store** *(example)*            | Where the sale happened                                                                                        | `fact_sales[Store ID]`. The salesperson's store is only their home assignment (floating staff)                                                |
-| **Customers** *(example)*        | Three concepts: registered, active, new                                                                        | If the request only says "customers", ask which one                                                                                             |
-| **New Customer** *(example)*     | Registration date in the period **and** at least one order in the period                                 | Never "first order": the data only starts in <first month>, so older customers would look new                                           |
-| **Age Band** *(example)*         | Age on the order date: 0-17, 18-39, 40-59, 60+                                                                 | Never today's age                                                                                                                               |
-| **Location** *(example)*         | Always City → District                                                                                        | The same district name exists in several cities                                                                                                 |
-| **On-Time Delivery** *(example)* | Business days between order and delivery ≤ the product's deadline                                             | See "On-time rule" below                                                                                                                        |
-| **Contract Status** *(example)*  | Used for the list of contracts in force                                                                        | Never filter history by `Status = "Active"`: contracts that ended also had revenue                                                            |
-
-### On-time rule *(example)*
-
-- **Business day:** Monday to Friday, except the dates in `<holidays file>`. Saturday does not count.
-- **Pending items** (blank end date): out of the %, but shown separately.
-- **Fees and cancelled items:** have no deadline, so they stay out.
-- **Split** the result by who is responsible (e.g. internal vs outsourced).
+| Term | Rule | In the data |
+|---|---|---|
+| **Order** *(example)* | One purchase, with any number of items | Count the different `fact_sales[Order ID]`. Each row is an item, so counting rows is wrong |
+| **Items Sold** *(example)* | Units delivered or to be delivered. Fees are not items | `fact_sales[Quantity]`, without the category `Fees` |
+| **Invoiced Revenue** *(example)* | What we charged, on the day of the order | `fact_sales[Amount]`. Never the price list × quantity: it ignores discounts |
+| **Received Revenue** *(example)* | What we expect in the bank, on the day the contract says | Order date + `dim_contract[Payment Term (days)]`. A forecast, not a bank statement |
+| **Average Ticket** *(example)* | Invoiced Revenue for each order | Divide the totals. Not the average of the items |
+| **Growth** *(example)* | Compares only stores open during both complete periods | The total, with new stores, is shown next to it |
+| **Open month** *(example)* | Compared up to the same day | The last day with data is <date> |
+| **Target** *(example)* | By month and store | `fact_target` has no product and no day |
+| **New Customer** *(example)* | Registered and bought in the same period | The first order in the data is not the first order ever: the data starts in <month> |
+| **On-Time Delivery** *(example)* | Business days until delivery, within the deadline of the product | Not delivered yet: shown apart, not counted as late. Business days: `'Calendar'[Business Day Index]` |
 
 ### Status thresholds
 
@@ -102,31 +86,30 @@ One place for the limits used by colors, status words and alerts.
 
 ## The report
 
-| Page                             | Who it is for             | Content                                                                                             |
-| -------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| Overview *(example)*           | CEO                       | Invoiced, Orders, Average Ticket, Active and New Customers, % of target; vs previous month and year |
-| Finance *(example)*            | CFO (executives only)     | Invoiced vs Received, by contract and payment term, fees, future receivables                        |
-| Stores and Targets *(example)* | Executives and managers   | Actual vs target, like-for-like growth                                                              |
-| Customers *(example)*          | Executives and marketing  | Registered, active, new, age band, City → District                                                 |
-| Deliveries *(example)*         | Executives and operations | % on time by category, internal vs outsourced, pending                                              |
+| Page | Who it is for | The question it answers |
+|---|---|---|
+| Overview *(example)* | Managing director | Are we doing better than last month and last year? |
+| Finance *(example)* | Finance director | How much did we invoice, and when does the money arrive? |
+| Stores *(example)* | Store managers | Which stores are below target, and since when? |
 
-- **Filters on every page:** <e.g. period, store and contract>.
-- **Titles:** an ambiguous term always appears with its qualifier (e.g. Invoiced or Received).
-- **Out of scope:** <requests deferred to a later phase, e.g. chatbot, access restricted by store>. If someone asks, record it and do not build it.
+- **Filters on every page:** <e.g. period and store>
+- **Who sees what:** <everyone sees everything, or the rule>
+- **Not in this version:** <requests left for later>. If someone asks for one, write it down in `context/open_topics.md` and do not build it.
 
 ## Acceptance criterion
 
-- <Measure> for <closed period> = **<exact value>** (<source, e.g. the CFO's accounting close>). If it does not match, the model is wrong.
-- <Indicator with a complex rule, e.g. % on time> checked by hand on a sample.
+**<Measure>, <closed period> = <exact value>** (<where the number comes from, outside Power BI>).
+
+While it does not match, nothing else about the model is trusted. <Other checks: for example, a sample of a complex rule, confirmed by hand by someone.>
 
 ## Tools
 
-| Task                                                     | Use                                             |
-| -------------------------------------------------------- | ----------------------------------------------- |
-| Model in Power BI Desktop or in a local PBIP/TMDL folder | `powerbi-authoring-local` (MCP)               |
-| Model published in a Fabric workspace                    | Publish from `src/` with the scripts below. `powerbi-authoring-remote` (MCP) only if the team chose it, to read and test |
-| Quality check (BPA), Windows only                        | `.\scripts\bpa\bpa.ps1 -src @('.\src')`     |
-| Deploy / refresh / data tests                            | `python scripts/deploy.py` / `python scripts/refresh.py` / `python scripts/test-data.py`, from the repository root |
+| Task | Use |
+|---|---|
+| Model in Power BI Desktop or in a local PBIP/TMDL folder | `powerbi-authoring-local` (MCP) |
+| Model published in a Fabric workspace | Publish from `src/` with the scripts below. `powerbi-authoring-remote` (MCP) only if the team chose it, to read and test |
+| Quality check (BPA), Windows only | `.\scripts\bpa\bpa.ps1 -src @('.\src')` |
+| Deploy / refresh / data tests | `python scripts/deploy.py` / `python scripts/refresh.py` / `python scripts/test-data.py`, from the repository root |
 
 - One way of working per task: never mix file edits and live changes.
 - If a tool is missing, say so and use the files. Do not improvise another route.
@@ -148,13 +131,13 @@ One place for the limits used by colors, status words and alerts.
 
 ## Code review
 
-- **Honor the spec.** Find the development spec linked in the pull request or matching the affected artifacts in [`docs/specs/`](docs/specs/). If a spec exists, review the changes against its goal, scope, approach, acceptance checks and approved deviations. Flag missing requirements, behavior that contradicts the spec and out-of-scope changes. Do not invent requirements when no matching spec exists.
-- **Ensure the [`team-practices`](.claude/skills/team-practices/SKILL.md) are applied**, together with `CONVENTIONS.md`. Especially:
-  - **Semantic model developments:** the [modeling standards](.claude/skills/data-modeling/references/modeling-standards.md) and the [DAX standards](.claude/skills/dax-measures/references/dax-standards.md).
-  - **Report developments:** the [report rules](.claude/skills/team-practices/references/report-rules.md).
-- **Check that tests and validation evidence cover the spec acceptance checks** ([testing rules](.claude/skills/team-practices/references/testing-and-delivery-rules.md)). E.g. new measures should implement `Tests.Run` assertions, which `scripts/test-data.py` runs: see [`scripts/tests/`](scripts/tests/README.md).
-- **Keep review read-only.** Do not modify files, deploy artifacts or refresh data. Focus findings on issues introduced or worsened by the changes; do not request unrelated cleanup or redesign.
-- **Ground each finding** in the changed code and the specific spec requirement or team rule it violates. Explain the impact and a concrete correction.
+A review reads and comments. It does not edit, publish or refresh.
+
+- **Start from the spec:** the one linked in the pull request, or the one in [`docs/specs/`](docs/specs/) about the same objects. Does the change do what was agreed, all of it, and only that? With no spec, review the change against the rules and do not guess what was intended.
+- **Then the rules:** this file, `CONVENTIONS.md` and [`team-practices`](.claude/skills/team-practices/SKILL.md). For the model, the [modeling](.claude/skills/data-modeling/references/modeling-standards.md) and [DAX](.claude/skills/dax-measures/references/dax-standards.md) standards. For the report, the [report rules](.claude/skills/team-practices/references/report-rules.md).
+- **Then the proof:** a result for each acceptance check, and a row in `Tests.Run` for each new measure ([how](scripts/tests/README.md)).
+- **Comment on what this change caused.** An old problem is worth a line at the end, not a request.
+- **A useful comment** says where, which rule, what will go wrong, and what to do.
 
 ## Skills
 
@@ -166,8 +149,10 @@ One place for the limits used by colors, status words and alerts.
 | Tables, relationships, security, sources         | `data-modeling`         |
 | Calendar, holidays, business days                | `calendar-table`        |
 | Measures and calculation groups                  | `dax-measures`          |
+| Slow measure, visual or page                     | `dax-performance`       |
+| Before renaming or deleting: who uses it         | `impact-analysis`       |
 | Colors and fonts                                 | `report-theme`          |
-| HTML cards and tables, simple Deneb charts       | `html-deneb-visuals`    |
+| HTML cards, SVG in tables, simple Deneb charts   | `html-deneb-visuals`    |
 | Custom executive visuals (Deneb, Vega)           | `dashboard-premium-powerbi` |
 | Review quality                                   | `model-audit`           |
 | Document                                         | `model-documentation`   |
@@ -176,7 +161,7 @@ One place for the limits used by colors, status words and alerts.
 
 | When                                          | Skill                                          |
 | --------------------------------------------- | ---------------------------------------------- |
-| Test, speed up or prepare a model for Copilot | `semantic-model-authoring`                   |
+| Test a model or prepare it for Copilot        | `semantic-model-authoring`                   |
 | Design, edit or preview a report              | `powerbi-report-cli`                         |
 | Publish, refresh, workspaces                  | `fabric-cli-core` and `fabric-cli-powerbi` |
 
@@ -185,19 +170,16 @@ One place for the limits used by colors, status words and alerts.
 
 ## Where everything is
 
-| Folder                  | What it holds                                                            |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `src/`                | PBIP projects: `*.SemanticModel` and `*.Report` folders              |
-| `<data folder>/*.csv` | Data extracted on <date>, period <from> to <to>       |
-| `context/bronze/`     | Raw transcripts, briefings and documents. Never edited                   |
-| `context/silver/`     | Approved minutes and rules, bus matrix, measure catalog, audits          |
-| `context/open_topics.md` | Unresolved questions, with owner and status                           |
-| `CONVENTIONS.md`      | The team's choices and kickoff decisions                                 |
-| `docs/specs/`         | Development specs, one per feature, change or refactor                   |
-| `docs/project/`       | Generated project documentation. Do not edit by hand                     |
-| `scripts/`            | Validation, deployment and tests. Protected                              |
-| `scripts/bpa/bpa.ps1` | Windows-only local Best Practice Analyzer. Only covers semantic models and reports. Other Fabric items are not covered |
-| `scripts/deploy.py`   | Deploys to the Fabric workspace set in `.env`. Only covers semantic models and reports. Other Fabric items are not covered |
-| `scripts/refresh.py`, `scripts/test-data.py` | Refresh and data tests (`Tests.Run`) of the deployed models. Only cover semantic models |
-| `.env`                | Target Fabric environment and settings. Never show or print its contents |
-| `.claude/skills/`     | The skills listed above                                                  |
+| Folder | What it holds |
+|---|---|
+| `src/` | The PBIP projects: models (`*.SemanticModel`) and reports (`*.Report`) |
+| `<data folder>` | <Files extracted on which date, with which period> |
+| `context/bronze/` | Transcripts, briefings and documents, as they arrived. Never edited |
+| `context/silver/` | What was approved: minutes, bus matrix, measure catalog, audits |
+| `context/open_topics.md` | Questions with no answer yet, and who has to answer |
+| `CONVENTIONS.md` | How this team builds |
+| `docs/specs/` | One spec for each change |
+| `docs/project/` | Generated documentation. Not edited by hand |
+| `scripts/` | Checks, publishing, refresh and tests, only for models and reports. Protected |
+| `.env` | Target workspace and settings. Never opened or shown |
+| `.claude/skills/` | The skills of this file |

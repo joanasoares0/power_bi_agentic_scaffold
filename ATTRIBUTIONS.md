@@ -6,24 +6,44 @@ This scaffold builds on work shared by the Power BI community. Thank you to ever
 
 | Author | Source | What this scaffold takes from it |
 | --- | --- | --- |
-| **Rui Romano** | [pbi-dev-factory](https://github.com/RuiRomano/pbi-dev-factory/tree/main) | Examples and boilerplate code (see below), and the spec → review → implement → test way of working |
-| **Ana Leticia Sampaio** | [workshop_Powerbi_IA](https://github.com/analeticiasampaio/workshop_Powerbi_IA/tree/main) | The bronze → silver → `AGENTS.md` flow, and the basis for most of the skills (see below) |
-| **Data Learners** (Antonio Bennati) | [Members area](https://datalearners.com.br/area-de-membros) (in Portuguese, login required) | The custom visual skills (see below) |
+| **Rui Romano** | [pbi-dev-factory](https://github.com/RuiRomano/pbi-dev-factory/tree/main) | Ideas: the spec → review → implement → test way of working, and automating checks and deployment (see below) |
+| **Ana Leticia Sampaio** | [workshop_Powerbi_IA](https://github.com/analeticiasampaio/workshop_Powerbi_IA/tree/main) | Ideas: the bronze → silver → `AGENTS.md` flow, and what most of the skills cover (see below) |
+| **Data Learners** (Antonio Bennati) | [Members area](https://datalearners.com.br/area-de-membros) (in Portuguese, login required) | Ideas: what the custom visual skills and the DAX patterns cover (see below) |
+| **Kurt Buhler** (data-goblin) | [power-bi-agentic-development](https://github.com/data-goblin/power-bi-agentic-development) (GPL-3.0) | Ideas for performance, impact analysis, audit rules and visuals (see below) |
 | **iuricode** | [padroes-de-commits](https://github.com/iuricode/padroes-de-commits) (MIT License) | The format, types and emojis in `.github/commit_template.md`, translated to English, with an alternative set of types for Power BI |
+
+### From power-bi-agentic-development
+
+Techniques and known problems, **rewritten in our own words** and, for the main time-sensitive ones, checked against the official documentation. No text or code was copied: the original is licensed under GPL-3.0. Based on commit `c015c84` (2026-12-20).
+
+| In this scaffold | Ideas from the original skill |
+| --- | --- |
+| `dax-performance` | `dax`, `review-report` |
+| `impact-analysis` | `lineage-analysis`, `pbip` |
+| `data-modeling`: `advanced-features.md`, additions to the other references | `semantic-model`, `power-query`, `tmdl`, `pbip` |
+| `html-deneb-visuals`: `svg-measure.md`, R and Python retirement | `svg-visuals`, `script-visuals` |
+| `dashboard-premium-powerbi`: Deneb 2.0 | `deneb-visuals` |
+| `model-audit`: rules MOD15, MOD16, SEC05, DAX21, REP17 to REP22, and report usage | `review-report`, `semantic-model`, `bpa-rules` |
+| `report-theme`: which formatting wins | `modifying-theme-json`, `pbir-format` |
+| `team-practices`: `report-patterns.md`, refresh rules | `pbi-report-design`, `create-pbi-report`, `refresh-semantic-model` |
 
 ### From pbi-dev-factory
 
-- **Copied, with small changes** (workspace name, links, severity of two BPA rules): `scripts/`, `.github/workflows/`, `.env.example`, `src/parameter.yml`, and the examples in `docs/project/example/` and `docs/specs/example/`.
-- **Extended here:** `scripts/test-data.py`, `bpa.yml` and `pr-validation.yml`. The `Tests.Run` convention comes from the original; `scripts/tests/` was written for this scaffold.
-- **Adapted:** `.gitignore`, the `team-practices` skill, the documentation and spec templates in `docs/`, and parts of `AGENTS.template.md`.
+Ideas, **written again for this scaffold** with our own words, code and examples. The original repository has no license, so none of its text or code is meant to be here.
+
+| In this scaffold | Idea from the original |
+| --- | --- |
+| `team-practices`, `docs/specs/` | Spec first, a review before building, evidence at the end |
+| `AGENTS.template.md` | One file with the business context, the rules and the tools, for every agent |
+| `scripts/`, `.github/workflows/` | Check, publish, refresh and test the PBIP project from code, locally and in each pull request |
+| `scripts/test-data.py` | The convention of a `Tests.Run` function inside the model |
+| `docs/project/` | One document for each model and report |
 
 ### From workshop_Powerbi_IA
 
-**Example translated to English and adapted:** the Golden Labs scenario in `context/bronze/example/` and `context/silver/example/` (meeting transcript, minutes, bus matrix, an extract of the measure catalog) and `AGENTS.example.md`. The sources in the minutes were added here.
+Ideas, **written again for this scaffold** with our own structure, words, code and examples. The original repository has no license, so none of its text or code is meant to be here.
 
-**Skills** translated to English, generalized and extended:
-
-| Skill in this scaffold | Original skill |
+| In this scaffold | Original skill it was inspired by |
 | --- | --- |
 | `transcript-to-minutes` | `transcricao-para-ata` |
 | `bus-matrix` | `bus-matrix` |
@@ -34,13 +54,26 @@ This scaffold builds on work shared by the Power BI community. Thank you to ever
 | `model-audit` | `auditoria-modelo` |
 | `model-documentation` | `documentacao-modelo` |
 
+The bronze → silver → `AGENTS.md` flow and the measure catalog also come from the workshop. The example company, Farol Cinemas, was invented here.
+
+### Best practice rules
+
+The rule files in `scripts/bpa/` are **copies with small changes**, under the MIT License. The notices and the list of changes are in [`scripts/bpa/README.md`](scripts/bpa/README.md).
+
+| File | Origin |
+| --- | --- |
+| `bpa-rules-semanticmodel.json` | [Best Practice Rules](https://github.com/microsoft/Analysis-Services/tree/master/BestPracticeRules), Microsoft |
+| `bpa-rules-report.json` | Base rules of [FAB Inspector](https://github.com/NatVanG/fab-inspector), Nat Van Gulck |
+
 ### From Data Learners
 
-- **Skills:** `html-deneb-visuals` and `dashboard-premium-powerbi`, including their `references/` folders.
+Ideas, **written again for this scaffold** with our own structure, words, DAX and Vega specifications. The original material is for members, so none of its text or code is meant to be here.
 
-### Origin to confirm
-
-- `.claude/skills/dax-measures/references/dax-patterns.md`: source not confirmed yet. Confirm it before making this repository public.
+| In this scaffold | What was inspired by the original |
+| --- | --- |
+| `html-deneb-visuals` | Which visuals are worth a template: card, table with trend, target, ring, trend |
+| `dashboard-premium-powerbi` | Designing a custom visual in steps, from the question to the validated numbers |
+| `dax-measures`: `dax-patterns.md` | Which questions need a pattern |
 
 ### From padroes-de-commits
 
