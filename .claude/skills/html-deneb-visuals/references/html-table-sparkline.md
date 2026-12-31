@@ -1,67 +1,71 @@
-# Template: benchmark table with sparkline (HTML)
+# HTML: table with a trend in each row
 
-One measure builds the whole table: header, one row per item and a monthly trend line in inline SVG.
+One row for each store: revenue, how far from the target, and one small column for each month.
+
+**Fields:** `dim_store[Store]`, `'Calendar'[Start of Month]`
+**Measures:** `[Invoiced Revenue]`, `[Attainment (%)]`, `[Revenue Status]`
 
 ```dax
-Store Benchmark Table HTML =
+Store Table HTML =
+VAR _cell = "<td style='padding:6px 12px;border-top:1px solid #DCE3EA"
+VAR _firstMonth = MIN ( 'Calendar'[Start of Month] )
+VAR _width =
+    FORMAT ( 6 * ( DATEDIFF ( _firstMonth, MAX ( 'Calendar'[Start of Month] ), MONTH ) + 1 ), "0" )
 VAR _rows =
     CONCATENATEX (
-        VALUES ( dim_store[Store] ),
-        VAR _actual = [Invoiced Revenue]
-        VAR _target = [Revenue Target]
-        VAR _variance = [Revenue Variance (%)]
-        VAR _color = COALESCE ( [Revenue Status Color], "#6B7280" )
-        VAR _name =
+        FILTER ( VALUES ( dim_store[Store] ), NOT ISBLANK ( [Invoiced Revenue] ) ),
+        VAR _share = [Attainment (%)]
+        VAR _store =
             SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( dim_store[Store], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
-        // Trend: monthly values scaled to a 100 x 30 box
-        VAR _series =
-            FILTER (
-                ADDCOLUMNS ( VALUES ( 'Calendar'[Year Month Number] ), "@Value", [Invoiced Revenue] ),
-                NOT ISBLANK ( [@Value] )
-            )
-        VAR _min = MINX ( _series, [@Value] )
-        VAR _max = MAXX ( _series, [@Value] )
-        VAR _count = COUNTROWS ( _series )
-        VAR _points =
+        VAR _months =
+            ADDCOLUMNS ( VALUES ( 'Calendar'[Start of Month] ), "@Revenue", [Invoiced Revenue] )
+        VAR _best = MAXX ( _months, [@Revenue] )
+        VAR _columns =
             CONCATENATEX (
-                _series,
-                VAR _month = 'Calendar'[Year Month Number]
-                VAR _position = COUNTROWS ( FILTER ( _series, 'Calendar'[Year Month Number] <= _month ) )
-                VAR _x = DIVIDE ( _position - 1, _count - 1, 0 ) * 100
-                VAR _y = 29 - DIVIDE ( [@Value] - _min, _max - _min, 0.5 ) * 28
-                RETURN FORMAT ( _x, "0" ) & "," & FORMAT ( _y, "0" ),
-                " ",
-                'Calendar'[Year Month Number], ASC
+                FILTER ( _months, [@Revenue] > 0 ),
+                VAR _height = ROUND ( DIVIDE ( [@Revenue], _best ) * 20, 0 )
+                VAR _position = 6 * DATEDIFF ( _firstMonth, 'Calendar'[Start of Month], MONTH )
+                RETURN
+                    "<rect width='5' x='" & FORMAT ( _position, "0" )
+                        & "' y='" & FORMAT ( 20 - _height, "0" )
+                        & "' height='" & FORMAT ( _height, "0" ) & "'/>"
             )
         RETURN
             "<tr>"
-                & "<td style=""padding:8px 10px;border-left:4px solid " & _color & ";font-weight:600;color:#111827;"">" & _name & "</td>"
-                & "<td style=""padding:8px 10px;text-align:right;color:#111827;"">" & IF ( ISBLANK ( _actual ), "–", FORMAT ( _actual, "#,0" ) ) & "</td>"
-                & "<td style=""padding:8px 10px;text-align:right;color:#4B5563;"">" & IF ( ISBLANK ( _target ), "–", FORMAT ( _target, "#,0" ) ) & "</td>"
-                & "<td style=""padding:8px 10px;text-align:right;font-weight:600;color:#111827;"">" & IF ( ISBLANK ( _variance ), "–", FORMAT ( _variance, "+0.0%;-0.0%;0.0%" ) ) & "</td>"
-                & "<td style=""padding:8px 10px;"">"
-                & IF (
-                    _count > 1,
-                    "<svg width=""100"" height=""30"" viewBox=""0 0 100 30""><polyline fill=""none"" stroke=""#1F5FA8"" stroke-width=""2"" points=""" & _points & """/></svg>",
-                    "–"
-                )
-                & "</td></tr>",
+                & _cell & "'>" & _store & "</td>"
+                & _cell & ";text-align:right'>" & FORMAT ( [Invoiced Revenue], "#,0" ) & "</td>"
+                & _cell & "'>"
+                & IF ( ISBLANK ( _share ), "No target", FORMAT ( _share, "0%" ) & " " & [Revenue Status] )
+                & "</td>"
+                & _cell & "'><svg fill='#1F5FA8' height='20' width='" & _width & "'>" & _columns & "</svg></td>"
+                & "</tr>",
         "",
         [Invoiced Revenue], DESC
     )
 RETURN
-    "<div style=""font-family:Segoe UI,system-ui,sans-serif;""><table style=""width:100%;border-collapse:collapse;font-size:13px;"">"
-        & "<thead><tr style=""color:#4B5563;font-size:12px;text-align:right;"">"
-        & "<th style=""text-align:left;padding:6px 10px;"">Store</th><th style=""padding:6px 10px;"">Actual</th>"
-        & "<th style=""padding:6px 10px;"">Target</th><th style=""padding:6px 10px;"">Variance</th>"
-        & "<th style=""text-align:left;padding:6px 10px;"">Trend</th></tr></thead><tbody>"
-        & _rows
-        & "</tbody></table></div>"
+    IF (
+        ISBLANK ( [Invoiced Revenue] ),
+        "<div style='font:13px Segoe UI,sans-serif;color:#3E4C59'>No data for this selection</div>",
+        "<table style='font:13px Segoe UI,sans-serif;color:#1F2933;border-collapse:collapse;width:100%'>"
+            & "<tr style='text-align:left;color:#3E4C59'><th style='padding:6px 12px'>Store</th>"
+            & "<th style='padding:6px 12px;text-align:right'>Revenue</th>"
+            & "<th style='padding:6px 12px'>Target</th><th style='padding:6px 12px'>By month</th></tr>"
+            & _rows
+            & "</table>"
+    )
 ```
 
-- Test with **one item** first, then release them all.
-- Each trend has its own scale: it shows the shape, not the size. Do not compare heights between rows.
-- Each row recalculates the series. With many items or months, limit to a Top N.
-- `Year Month Number` comes from the `calendar-table` skill.
-- Escape every text that comes from data, as in `_name`.
-- Order: the last argument. Here, from the largest to the smallest.
+## Adapt it
+
+- **Other rows:** change `dim_store[Store]` in the three places.
+- **Only the first ones:** put `TOPN ( 10, VALUES ( dim_store[Store] ), [Invoiced Revenue] )` in place of `VALUES ( dim_store[Store] )`, inside `FILTER`.
+- **The status in color:** add `;color:` and a **darker** tone to that cell. The colors of the theme are not readable as small text.
+
+## Know that
+
+- **The heights of two stores cannot be compared:** each one uses its own best month. They show the shape. The number is in the second column.
+- A month with no sales leaves an empty space. The others stay in their place.
+- The visual needs a filter of one or two years, or the columns do not fit.
+- It calculates stores × months. Slow? Fewer rows, or the native table with an [SVG measure](./svg-measure.md).
+- No sorting by clicking, and no selection. If people need that, it is the native table too.
+- Start with one store selected. It is much easier to find a mistake.

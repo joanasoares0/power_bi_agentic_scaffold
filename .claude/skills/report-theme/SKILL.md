@@ -1,135 +1,126 @@
 ---
 name: report-theme
-description: Creates and applies the JSON theme of a Power BI report (colors, fonts, background, borders and the "label or axis, never both" standard), registering it in the PBIR. Use whenever the request involves theme, visual identity, report colors, palette, fonts or "make the report look like the company". Never format visual by visual, formatting comes from the theme.
+description: Defines the look of a Power BI report in one JSON theme (palette, fonts, backgrounds, borders, defaults for each chart type), applies it to a PBIR report and checks its contrast. Use for a theme, brand colors, fonts, a dark version, "make it look like our company", inconsistent formatting between visuals, or a visual that ignores the theme.
 ---
 
 # Report theme
 
-The report has a single visual identity, and it lives in one file: the JSON theme. The `visual.json` files hold fields and position. Color, font, background and border come from the theme.
+Colors and fonts are decided once, in the theme. Visuals only say which data they show and where they are. Then a new brand color is one change, not two hundred.
 
-- **Never format visual by visual.** If a visual needs a different color or font, first ask whether the change should apply to all of them (in which case it goes in the theme).
-- **Label or axis, never both.**
-  - Line: axis and gridlines, no labels.
-  - Column and bar: data labels, no value axis.
-- **Color has meaning.** Green (`good`), amber (`neutral`) and red (`bad`) are only for good, attention and bad (e.g. % of target). Never as a series color.
-- **Do not use third-party logos or names.** A reference site can inspire the identity, but only what belongs to the project's company goes in the report.
+This skill does not choose charts or layouts: that is in the report rules of `team-practices`.
 
-- **Which chart, layout or page to use** is decided in the spec, with the report rules in `team-practices`. This skill only covers the theme.
+## Three rules
 
-## The identity (tokens)
+1. **Nothing is formatted by hand.** If one visual needs something different, ask whether all of its type do. The answer is almost always the theme.
+2. **A value is written or read on an axis, not both.** Bars and columns have the number on them and no value axis. Lines have an axis and light gridlines, and no numbers.
+3. **Green, amber and red mean good, attention and bad.** They never identify a product or a region.
 
-The included `report-theme.json` uses a **neutral placeholder palette**. Replace it with the project's brand (Step 1) and keep this table up to date.
+The theme uses only what belongs to the company. Another website can inspire it, but its logo and name stay out.
 
-| Token | Placeholder color | Where it comes from | Use in the theme |
-|---|---|---|---|
-| Primary | `#1F5FA8` | Logo and most used color in the brand's CSS | 1st data color, table accent, links |
-| Dark | `#14365F` | Dark brand tone | Card values, gradient maximum |
-| Light | `#E3EEF9` | Light brand tone | Gradient minimum, neutral background |
-| Accent | `#0E86B4` | Secondary brand color, darkened if needed for contrast ≥ 3:1 on white | 3rd data color |
-| Text | `#111827` / `#1F2937` / `#374151` | Text greys | Text, titles, labels |
-| Page background | `#F4F7FB` | Derived from Primary | Page background; visuals in white on top |
+## What wins over what
 
-- **Fonts:** **Segoe UI Semibold** (titles and values) and **Segoe UI** (text). Do not use other fonts in the theme unless the brand has an equivalent system font.
-- **Data palette (in this order):** `#1F5FA8` blue · `#C8601A` orange · `#0E86B4` cyan · `#14365F` dark blue · `#7A6FBE` violet · `#6B7280` grey · `#2F8F7A` teal · `#A0781A` mustard.
-- The first two colors are opposites on purpose: in a chart with two series (e.g. Invoiced vs Received), they are never confused.
+Each level replaces the one above it:
 
-## Step 1: define or change the identity
+| Level | Where | Use it for |
+|---|---|---|
+| 1. Power BI and base theme | – | – |
+| 2. Theme, all visuals | `visualStyles` → `*` | Titles, background, border, spacing |
+| 3. Theme, one type | `visualStyles` → e.g. `lineChart` | Axis, labels |
+| 4. The visual | `visual.json` | Only what cannot be general |
 
-Do this step on a new project, or when another identity is requested (website, brand manual, another company).
+**A visual ignores the theme?** It has level 4 formatting. Look for `objects` and `visualContainerObjects` in its `visual.json`, and remove colors and fonts. Keep content, such as the title.
 
-1. Download the site's HTML and look for `:root { --color... }`, `<link rel="stylesheet">` and Google Fonts. Download the main CSS. If there is a brand manual, it takes priority.
-2. Count the colors in the CSS (`#hex` and `rgb`) and find the dominant color of the logo. The brand color is the one that appears in both.
-3. Fill in the token table above (Primary, Dark, Light, Accent, Text, Background) and **show it before generating**.
-4. Check the contrast of each data color against the white background: **minimum 3:1**. If it does not pass, darken the tone and say which one changed.
-5. Fonts: replace web fonts with Segoe UI (or another system font) and say so.
+## 1. Define the identity
 
-## Step 2: generate the theme
+`report-theme.json`, in this folder, works as it is, with neutral colors. For a project, fill in this table first. **Get it approved before generating anything**, and then keep it here.
 
-Start from `report-theme.json`, in this folder. Change only the token values and the `name`. Keep the structure:
+| Role | Included value | Used for |
+|---|---|---|
+| Brand | `#1F5FA8` | First series, links, table accents |
+| Brand, dark | `#14365F` | Big numbers, end of gradients |
+| Brand, light | `#E3EEF9` | Start of gradients, soft areas |
+| Contrast | `#C8601A` | Second series: far from the brand color, so that two lines are never confused |
+| Ink | `#1F2933` titles, `#3E4C59` text, `#66717D` secondary | Text |
+| Paper | `#F4F7FB` page, `#FFFFFF` visuals, `#DCE3EA` lines | Backgrounds and borders |
+| Good, attention, bad | `#1A9E6B`, `#C98A12`, `#D64545` | Status, as fill or icon. For small text on white, use a darker tone: the first two do not reach 4.5 : 1. The measures of `dax-patterns.md` and the HTML and Deneb templates use the same values |
 
-- `dataColors`: 8 colors, the primary first.
-- `good` / `neutral` / `bad`: sentiment only.
-- `textClasses`: `callout` (card value), `title`, `header`, `label`.
-- `visualStyles`: `*` (title, white background, grey border with radius 10, no shadow), `page` (background), and the label **or** axis standard by chart type.
+**Where to find a brand:** the brand manual, if there is one. If not, the logo and the website: open its stylesheet and see which colors it repeats. The color that is both in the logo and in the buttons is usually the one.
 
-**Before moving on, check:**
+**Series colors** after the first two: `#0E86B4`, `#7A6FBE`, `#2F8F7A`, `#A0781A`, `#6B7280`, `#14365F`. If a chart needs more than five, the problem is the chart.
 
-- Text contrast of at least **4.5:1** on its background (3:1 for large text), including labels and the page background.
-- The first data colors can be told apart with color blindness.
-- The wildcard `*` applies to **every** visual. Its padding and background can create scrollbars in text boxes and white edges in cards: add exceptions by type (`textbox`, card, table) when needed.
-- The filter pane does not follow the general colors. To style it, define `outspacePane` and `filterCard` (states `Available` and `Applied`) under `visualStyles` → `page`.
+**Fonts:** Segoe UI and Segoe UI Semibold. A web font only appears on computers that have it, so replace it with one from the system and say so.
 
-**Dark theme:** it is not just inverting colors.
+## 2. Check before applying
 
-- Define page background, visual background, text, gridlines, borders and filter pane.
-- Adjust the data colors to stand out on the dark background, and measure every contrast again.
-- In tables and matrices, the style preset can keep the cells white: check them.
+| Check | Minimum |
+|---|---|
+| Text on its background, labels included | 4.5 : 1 (3 : 1 for large numbers) |
+| Series on the background of the visual | 3 : 1 |
+| The first series next to each other, for someone who is color-blind | Different in lightness, not only in color |
+| Status | Always with a word or icon too |
 
-## Step 3: register the theme in the PBIR
+A color that fails gets darker until it passes. Say which one changed: the brand owner will notice.
 
-**Power BI Desktop must be closed.** In the snippets below, `ProjectTheme.json` is an example file name.
+**What the theme does not solve alone:**
 
-1. Copy the theme to `<Report>.Report/StaticResources/RegisteredResources/ProjectTheme.json` (create the folder if it does not exist).
-2. In `definition/report.json`, inside `themeCollection`, add (keeping `baseTheme` as it is):
+- `*` reaches **every** visual. Its padding can put a scrollbar in a text box, and its background a white frame in a card. Add an exception for that type.
+- The filter pane has its own settings: `outspacePane` and `filterCard`, under `page`. `filterCard` has two states, `Available` and `Applied`.
+- **A dark theme is a second theme,** not the first with the colors swapped. Choose page, visual, text, lines and series again, and measure them again. Look at tables and matrices one by one: their style can keep white cells.
 
-```json
-"customTheme": {
-  "name": "ProjectTheme.json",
-  "reportVersionAtImport": { "visual": "2.15.0", "report": "3.4.0", "page": "2.3.1" },
-  "type": "RegisteredResources"
-}
-```
+## 3. Apply it to the report
 
-   - The versions above are examples: copy `reportVersionAtImport` from the `baseTheme` of the file itself.
+**The easy way:** in Desktop, **View → Themes → Browse for themes**, then save.
 
-3. In `resourcePackages`, add a second package (without touching `SharedResources`):
+**In the files, with Desktop closed.** `ProjectTheme.json` is an example name.
+
+1. Copy the theme to `<Report>.Report/StaticResources/RegisteredResources/ProjectTheme.json`.
+2. In `definition/report.json`, say that it exists and that it is in use:
 
 ```json
 {
-  "name": "RegisteredResources",
-  "type": "RegisteredResources",
-  "items": [
-    { "name": "ProjectTheme.json", "path": "ProjectTheme.json", "type": "CustomTheme" }
+  "themeCollection": {
+    "customTheme": {
+      "name": "ProjectTheme.json",
+      "type": "RegisteredResources",
+      "reportVersionAtImport": "<copy the value from baseTheme, in this same file>"
+    }
+  },
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        { "name": "ProjectTheme.json", "path": "ProjectTheme.json", "type": "CustomTheme" }
+      ]
+    }
   ]
 }
 ```
 
-   - If a `RegisteredResources` package already exists (e.g. with images), add the item to it instead of creating another one.
-   - If a `customTheme` already exists, replace the old one and delete the old file from `RegisteredResources`.
+- This shows only what to **add**. `baseTheme`, the package `SharedResources` and everything else stay.
+- If there is already a package `RegisteredResources`, add the item to it. If there is already a `customTheme`, replace it and delete its old file.
+- Two mistakes stop the report from opening: invalid JSON, and a file that is registered and does not exist. Check both.
 
-4. Check that `report.json` is still valid JSON. Broken JSON = blank report.
+## 4. Change the theme of a report in use
 
-**Shortcut without editing files:** in Desktop, **View → Themes → Browse for themes** and choose the theme file. On save, Desktop writes the same two snippets above.
+Shapes, buttons, text boxes and gradients often have a fixed color, and the theme does not reach them.
 
-## Step 4: the gate
+1. Capture every page.
+2. Search the report for `#` colors, and make a list: **old color → new color → where**. Get it approved.
+3. Apply the theme, and then only the approved replacements.
+4. Look at the conditional formatting: does each color still mean the same?
+5. Capture again and compare, page by page.
 
-1. Show the diff: the new file in `RegisteredResources/` and the changes in `report.json`. **No `visual.json` may appear in the diff**, except for fixed colors approved in "Changing the theme of an existing report".
-2. Open the PBIP in Desktop and check:
-   - [ ] Page background in the Page background token, white visuals with rounded borders
-   - [ ] 1st chart series in the Primary color
-   - [ ] Line chart with axis and no labels; column/bar with labels and no axis
-   - [ ] Card values in the Dark color, Segoe UI Semibold
-   - [ ] In **View → Themes**, the theme appears with the project's name
-3. Commit: `:bar_chart: report(theme): add project theme`.
+If nothing changes, Desktop may be using a saved copy: change the name of the file and its registration.
 
-## Changing the theme of an existing report
+**HTML and SVG measures** have their own colors: update them too (`html-deneb-visuals`). **Deneb** only follows the theme where its code uses `pbiColor`.
 
-1. Capture every page before.
-2. Look for fixed colors (`#hex`) in the report files: shapes, buttons, text boxes, backgrounds and gradients do **not** change with the theme.
-3. Make a table **old color → new color** and get it approved.
-4. Change the theme. Replace the fixed colors only in the approved places: this is the one case where `visual.json` files may appear in the diff.
-5. Check that conditional formatting still means the same.
-6. Capture every page and compare.
+## Gate: how to deliver
 
-- If the new theme does not appear, it may be cached: give the file a new name and update its registration.
-
-## HTML and Deneb visuals
-
-- The theme does **not** reach HTML measures. When the palette changes, update the color measures and the HTML templates (`html-deneb-visuals`).
-- Deneb follows the theme only where the spec uses `pbiColor` (`dashboard-premium-powerbi`).
-
-## Cautions
-
-- **Formatting on the visual beats the theme.** If a visual did not change with the theme, look for `objects` or `visualContainerObjects` in its `visual.json` and remove the local formatting (keep only what is content, such as the title text).
-- **Do not edit the theme with Desktop open.** On save, Desktop overwrites it.
-- **A new color is a brand decision, not a chart decision.** Change it in the theme and in this skill's token table, never in a single visual.
+1. Show the diff: a new file in `RegisteredResources/` and a few lines in `report.json`. A `visual.json` only appears if its replacement was approved.
+2. Ask the person to open the project and look at:
+   - [ ] the theme name, in **View → Themes**;
+   - [ ] a line chart (axis, no numbers) and a bar chart (numbers, no axis);
+   - [ ] a chart with two series;
+   - [ ] a card, a table, a text box and the filter pane.
+3. Suggest the commit: `:bar_chart: report(theme): add project theme`.

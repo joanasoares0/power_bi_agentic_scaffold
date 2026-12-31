@@ -1,101 +1,56 @@
-# Components
+# Parts of a visual
 
-Think in reusable parts: **containers** (card, inset panel, accent rail), **data** (big number, delta, progress, bullet, sparkline, gauge), **identity** (avatar, name, badge, rank), **context** (period, filter state, benchmark, target) and **interaction** (hover, selected, hit area).
+What each part is for, and the mistake that usually comes with it. A visual rarely needs more than three.
 
-## KPI card
+## The number
 
-| Layer | Example |
-|---|---|
-| 1. Label, short and discreet | `REVENUE` |
-| 2. Main number, the largest element | `$13.70M` |
-| 3. Reference | `Target $14.55M` |
-| 4. Context or trend | `94.2% of target` · `▲ 7.2% vs previous month` |
+- The largest element. Its name above it, small. The unit once.
+- Round it to what changes a decision: `12.4M`. The exact value goes in the tooltip.
+- **Mistake:** the number of the last row in place of the total. In a visual with one row for each month, aggregate first.
 
-- Never eight KPIs with the same weight.
+## The comparison
 
-## Target comparison
+- A number alone is neither good nor bad. Put one next to it: the target, or the same period of last year. Not both with the same size.
+- Say what it is compared with: "+7% vs December 2025", not "+7%".
+- **Mistake:** an arrow up in green for a cost. The arrow says the direction, and the color says if it is good.
 
-- **Actual, target, gap and attainment are four different things.** Name each one.
-- If space is limited, do not use two metrics that say the same.
+## The progress bar
 
-## Sparkline and lines
+- From zero to the target, with the percentage in words.
+- **Mistake:** hiding what passes 100%. The bar can stop there, and the text cannot.
 
-- Main line strong, area very subtle, last point highlighted, final label optional.
-- No grid, legend, full axis or label on every point.
-- Baseline, maximum or minimum only if they add something. Benchmark dashed.
-- The last point is identified by the sort key, never by the order of arrival.
+## The months
 
-## Gauge
+- Columns when each month matters, a line when the direction matters.
+- Few labels: the last one, and perhaps the best and the worst.
+- Sort by the number of the month. By name, April comes first.
+- **Mistake:** an open month next to complete ones, with nothing to say so.
 
-Answers "where are we within a range?". It is not a decorative speedometer.
+## The status
 
-- Background arc, meaningful segments, indicator, central value, status, and target when needed.
-- If the KPI can exceed 100%, do not silently cut it: use a domain such as 0–120%, or a documented maximum.
-- Protect the angle: minimum, maximum, clamp and division by zero.
+- A word, a color, and always in the same place.
+- With several items, only the ones that need attention have color.
+- **Mistake:** three lights, with two of them off. A word takes less space and says more.
 
-## Status light
+## The ranking
 
-- Only one light looks active; inactive ones have low contrast.
-- Always with the status word and the percentage. Never color alone.
-- Composition: KPIs on one side, light on the other, context at the bottom.
+- Horizontal bars, the name on the left and the value at the end.
+- Say what the group is: "7 stores", "stores in the North".
+- The position comes from a measure (`dax-patterns.md` in `dax-measures`).
+- **Mistake:** calculating the position in Vega. Vega only knows the rows that arrived: click one store, and it becomes the first.
 
-## Entity card (salesperson, store, product)
+## The card of a store or person
 
-| Zone | Content |
-|---|---|
-| A. Identity | Photo or avatar, name, place, rank or status |
-| B. Performance | Main KPI, target, delta, variation |
-| C. Microvisual | Gauge, sparkline or small bullet |
+- Who it is, how they are doing, and since when. In this order.
+- It needs exactly one selected. With several, ask for one, and do not show the first that arrives.
+- A person's results are personal data. Check the privacy rule in `AGENTS.md`.
+- **Mistake:** a photo from an address. Deneb may block it in the Service. Put a native image visual over an empty space.
 
-- Requires a single selection. Without it, show the instruction.
-- When narrow, keep name, KPI and status.
-- Privacy: showing one person's performance needs to be allowed by `AGENTS.md`.
+## The gauge
 
-## Ranking
+- Only for one value, between limits that everyone knows: the occupancy of a room, from 0% to 100%.
+- **Mistake:** choosing the maximum so that the needle looks good.
 
-- State the universe: "Ranking among all stores".
-- The global ranking comes from a **DAX measure** that keeps its universe when one item is selected. Never fix it inside Vega.
-- Horizontal bars, sorted, label close, selected item highlighted.
+## The line that separates
 
-## Bars and progress
-
-- Bars start at a coherent baseline (zero when comparing size).
-- Progress: track, fill, target, percentage.
-
-## Badges and microtext
-
-- Badge: short (`#2`, `ON TRACK`, `+7.2%`), discreet background, rounded, good contrast. Never a long sentence.
-- Microtext is context (`vs previous month`). Never hide critical information in it.
-- Arrows: `▲` up, `▼` down, `●` neutral. Their **color** depends on the meaning of the KPI.
-
-## Microcharts in cards
-
-- Not a full chart made smaller. Remove title, legend, axis and grid.
-- Keep shape, direction, last point and important exceptions.
-
-## Labels
-
-- No clipping, collision or value hidden behind the mark.
-- Dense series: label the last point, or maximum and minimum. The rest goes in the tooltip.
-
-## Images
-
-- Do not assume an external image URL works inside Deneb in every environment.
-- Safer: Deneb draws the space, and a native image visual, with the column categorized as Image URL, sits on top.
-- Test in Desktop **and** in the Service before calling it portable.
-
-## Example blueprints
-
-**Target status light** · Values: `[Invoiced Revenue]`, `[Revenue Target]`
-
-- Left: label, revenue, target, attainment. Right: vertical light and status word.
-- Aggregate both measures in the spec, and recalculate attainment and status from the totals.
-
-**Salesperson card** · Values: photo URL, name, city, `[Invoiced Revenue]`, `[Revenue Target]`, `[Attainment (%)]`, `[Gap to Target]`, `[Revenue (MoM %)]`, `[Overall Rank]`, `[Status Color]`
-
-- Identity, KPIs, gauge. Instruction state when no one is selected. Rank from the global measure.
-
-**KPI + sparkline** · Values: year month, year month number, `[Invoiced Revenue]`, `[Revenue Target]`
-
-- Left: label, big number, target, attainment. Right: sparkline with last point.
-- The monthly rows stay for the series; the total comes from an aggregated dataset. Working spec: [vega-starter.json](./vega-starter.json).
+- Try more space first. Then a very light background. A line is the last option.

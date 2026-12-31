@@ -1,43 +1,46 @@
-# Template: HTML card (KPI and variance)
+# HTML: number with its target
 
-A measure that returns HTML for an HTML visual. Change only the measures, the label and the formats.
+Name, value, a bar that fills up to the target, and one sentence that says how it is going.
+
+**Measures:** `[Invoiced Revenue]`, `[Revenue Target]`, `[Attainment (%)]`, `[Revenue Status]`, `[Revenue Status Color]`
 
 ```dax
-Revenue Variance Card HTML =
-VAR _actual = [Invoiced Revenue]
-VAR _target = [Revenue Target]
-VAR _variance = [Revenue Variance]
-VAR _color = [Revenue Status Color]
-VAR _arrow = SWITCH ( TRUE (), _variance > 0, "▲", _variance < 0, "▼", "●" )
-VAR _badge =
-    IF (
-        ISBLANK ( _target ) || ISBLANK ( _variance ),
-        "<div style=""font-size:12px;color:#4B5563;margin-top:10px;"">No target for this selection</div>",
-        "<div style=""display:inline-block;margin-top:10px;padding:4px 10px;border-radius:999px;"
-            & "font-size:12px;font-weight:700;color:#111827;border:2px solid " & _color & ";"">"
-            & _arrow & " " & FORMAT ( _variance, "+#,0;-#,0;0" )
-            & " · " & FORMAT ( [Revenue Variance (%)], "+0.0%;-0.0%;0.0%" )
-            & "</div>"
+Revenue Card HTML =
+VAR _value = [Invoiced Revenue]
+VAR _share = [Attainment (%)]
+VAR _filled = FORMAT ( 100 * MIN ( MAX ( _share, 0 ), 1 ), "0" )
+VAR _bar =
+    "<div style='height:6px;background:#DCE3EA;margin:12px 0 8px'>"
+        & "<div style='height:6px;width:" & _filled & "%;background:" & [Revenue Status Color] & "'></div></div>"
+VAR _sentence =
+    [Revenue Status] & ": " & FORMAT ( _share, "0.0%" ) & " of " & FORMAT ( [Revenue Target], "#,0" )
+VAR _content =
+    SWITCH (
+        TRUE (),
+        ISBLANK ( _value ), "<div>No data for this selection</div>",
+        ISBLANK ( _share ), "<div style='margin-top:12px'>No target</div>",
+        _bar & "<div>" & _sentence & "</div>"
     )
 RETURN
-    "<div style=""font-family:Segoe UI,system-ui,sans-serif;background:#FFFFFF;border-radius:16px;"
-        & "padding:18px 20px;box-shadow:0 6px 20px rgba(16,24,40,.08);display:inline-block;min-width:220px;"">"
-        & "<div style=""font-size:12px;letter-spacing:.08em;color:#4B5563;font-weight:600;"">INVOICED REVENUE</div>"
-        & "<div style=""font-size:34px;font-weight:700;color:#111827;line-height:1.1;margin:2px 0;"">"
-        & IF ( ISBLANK ( _actual ), "No data", FORMAT ( _actual, "#,0" ) )
-        & "</div>"
+    "<div style='font:13px Segoe UI,sans-serif;color:#3E4C59;background:#FFFFFF;padding:16px'>"
+        & "<div>Invoiced Revenue</div>"
         & IF (
-            ISBLANK ( _target ),
-            "",
-            "<div style=""font-size:12px;color:#4B5563;"">Target: " & FORMAT ( _target, "#,0" ) & "</div>"
+            NOT ISBLANK ( _value ),
+            "<div style='font-size:32px;font-weight:600;color:#1F2933'>" & FORMAT ( _value, "#,0" ) & "</div>"
         )
-        & _badge
+        & _content
         & "</div>"
 ```
 
-- Double quotes inside the HTML are written `""` in DAX.
-- The status color is on the border, and the text stays dark, so that contrast does not depend on the color.
-- Add the currency in the format (e.g. `"€ #,0"`), as defined in `CONVENTIONS.md`.
-- The arrow shows direction; the color shows good or bad. For costs, a rise can be bad.
-- Dark theme: background `#0F1420`, text `#E7EAF0`, stronger shadow.
-- `FORMAT` is acceptable here because the result is text for display. Never use this measure in another calculation.
+## Adapt it
+
+- **Another KPI:** change the five measures and the name. Nothing else.
+- **Currency and decimals:** in the two `FORMAT` of the values, as `CONVENTIONS.md` says.
+- **Growth instead of target:** use the change as the sentence, and remove the bar. A bar cannot show a negative number.
+- **Dark page:** change the four neutral colors. The status colors may need a lighter tone.
+
+## Know that
+
+- Above 100%, the bar is full and the sentence has the real value.
+- HTML attributes use single quotes. Double ones would have to be written twice in DAX.
+- The status color is only in the bar. The text stays dark, and is readable with any status.

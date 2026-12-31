@@ -1,39 +1,62 @@
-# Template: bullet chart (Deneb, Vega-Lite)
+# Deneb: categories against their targets
 
-Bar = actual, tick = target, grey = scale, text = % of target.
+The wide grey bar is the target. The thin one, inside it, is what happened. The category with the largest shortfall comes first: it is the one that needs a conversation.
 
-**Fields in Values, with these names:** `Category`, `Actual`, `Target`, `Status Color`.
+**Fields in the visual, with these names:** `Category`, `Actual`, `Target`, `Status`, `Status Color`
+
+Provider: **Vega-Lite**
 
 ```json
 {
-  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-  "description": "Actual against target by category",
-  "background": "transparent",
+  "description": "Actual against target for each category, starting with the largest shortfall",
   "data": { "name": "dataset" },
   "transform": [
-    { "joinaggregate": [ { "op": "max", "field": "Actual", "as": "maxActual" }, { "op": "max", "field": "Target", "as": "maxTarget" } ] },
-    { "calculate": "max(datum.maxActual, datum.maxTarget) * 1.05", "as": "scaleMax" },
-    { "calculate": "datum['Target'] > 0 ? datum['Actual'] / datum['Target'] : null", "as": "attainment" },
-    { "calculate": "isValid(datum.attainment) ? format(datum.attainment, '.1%') : 'No target'", "as": "label" }
+    { "calculate": "datum['Actual'] - datum['Target']", "as": "gap" },
+    { "calculate": "datum['Target'] > 0 && isValid(datum['Actual']) ? pbiFormat(datum['Actual'] / datum['Target'], '0%') + ' ' + datum['Status'] : 'No target or no data'", "as": "reading" },
+    { "calculate": "max(datum['Actual'], datum['Target'], 0)", "as": "rowEnd" }
   ],
   "encoding": {
-    "y": { "field": "Category", "type": "nominal", "sort": { "field": "Actual", "order": "descending" }, "axis": { "title": null, "ticks": false, "domain": false, "labelFontWeight": "bold", "labelColor": "#111827" } }
+    "y": {
+      "field": "Category", "type": "nominal",
+      "sort": { "field": "gap", "op": "min", "order": "ascending" },
+      "axis": { "title": null, "domain": false, "ticks": false, "labelPadding": 8 }
+    }
   },
   "layer": [
-    { "mark": { "type": "bar", "height": 16, "color": "#E5E7EB", "cornerRadius": 3 },
-      "encoding": { "x": { "field": "scaleMax", "type": "quantitative", "stack": null, "axis": { "title": null, "grid": false, "tickCount": 4, "labelColor": "#4B5563" } } } },
-    { "mark": { "type": "bar", "height": 9, "cornerRadius": 3 },
-      "encoding": { "x": { "field": "Actual", "type": "quantitative", "stack": null }, "color": { "field": "Status Color", "type": "nominal", "scale": null } } },
-    { "transform": [ { "filter": "isValid(datum['Target'])" } ],
-      "mark": { "type": "tick", "thickness": 2, "size": 24, "color": "#111827" },
-      "encoding": { "x": { "field": "Target", "type": "quantitative" } } },
-    { "mark": { "type": "text", "align": "left", "dx": 8, "fontWeight": "bold", "color": "#111827" },
-      "encoding": { "x": { "field": "scaleMax", "type": "quantitative" }, "text": { "field": "label", "type": "nominal" } } }
+    {
+      "mark": { "type": "bar", "height": { "band": 0.7 }, "color": "#DCE3EA" },
+      "encoding": { "x": { "field": "Target", "type": "quantitative", "axis": null } }
+    },
+    {
+      "mark": { "type": "bar", "height": { "band": 0.3 } },
+      "encoding": {
+        "x": { "field": "Actual", "type": "quantitative" },
+        "color": { "field": "Status Color", "type": "nominal", "scale": null }
+      }
+    },
+    {
+      "mark": { "type": "text", "align": "left", "dx": 8, "color": "#1F2933" },
+      "encoding": { "x": { "field": "rowEnd", "type": "quantitative" }, "text": { "field": "reading", "type": "nominal" } }
+    }
   ],
-  "config": { "font": "Segoe UI", "view": { "stroke": null } }
+  "config": {
+    "font": "Segoe UI",
+    "view": { "stroke": null },
+    "axis": { "labelColor": "#1F2933", "labelFontSize": 12 },
+    "text": { "fontSize": 12 },
+    "padding": { "left": 4, "top": 4, "right": 110, "bottom": 4 }
+  }
 }
 ```
 
-- **Zones (optional):** `bar` layers in shades of grey, from the largest to the smallest, before the value bar.
-- **Meaning:** for sales, above 100% is good. For spending against a budget, it is an alert. The rule belongs in the `Status Color` measure.
-- The `attainment` here is per category, from the same two measures. A total must come from a measure.
+## Adapt it
+
+- **A cost:** the worst is the largest excess. Change `order` to `descending`.
+- **Always the same order** (e.g. phases of a process): put a number in the visual, and use it in `sort` in place of `gap`.
+- **Long status words:** increase the `right` padding, or they are cut.
+
+## Know that
+
+- A category with no target has only the thin bar. `Status Color` should give it a neutral color: with a blank one, Vega-Lite chooses.
+- All the rows share the scale, so sizes can be compared. A very large category makes the others tiny: use the percentage instead.
+- The division here is for one category. A total needs its own measure.

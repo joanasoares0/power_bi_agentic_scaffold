@@ -1,45 +1,55 @@
-# Template: progress ring (Deneb, Vega-Lite)
+# Deneb: progress ring
 
-A ring, not a needle: simpler and more reliable.
+One percentage: how much of the target is done. It takes more space than a number and says little more, so use it once on a page, for the KPI that matters.
 
-**Fields in Values, with these names:** `Attainment` (e.g. 0.94) and `Status Color`. One row.
+**Fields in the visual, with these names:** `Attainment` (0.94 is 94%), `Status`, `Status Color`. Only measures, so that there is one row.
+
+Provider: **Vega-Lite**
 
 ```json
 {
-  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-  "description": "Attainment of the target",
-  "background": "transparent",
+  "description": "Share of the target reached",
   "data": { "name": "dataset" },
+  "transform": [
+    { "calculate": "isValid(datum['Attainment'])", "as": "known" },
+    { "calculate": "datum.known ? clamp(datum['Attainment'], 0, 1) * 2 * PI : 0", "as": "sweep" }
+  ],
+  "params": [
+    { "name": "outer", "expr": "min(width, height) / 2 - 4" },
+    { "name": "inner", "expr": "outer * 0.78" }
+  ],
   "layer": [
+    { "mark": { "type": "arc", "theta": 0, "theta2": 6.28319, "innerRadius": { "expr": "inner" }, "outerRadius": { "expr": "outer" }, "color": "#DCE3EA" } },
     {
-      "transform": [
-        { "calculate": "isValid(datum['Attainment']) ? clamp(datum['Attainment'], 0, 1) : 0", "as": "value" },
-        { "calculate": "1 - datum.value", "as": "rest" },
-        { "fold": [ "value", "rest" ], "as": [ "segment", "share" ] },
-        { "calculate": "datum.segment === 'value' ? 1 : 2", "as": "position" }
-      ],
-      "mark": { "type": "arc", "innerRadius": 58, "outerRadius": 80 },
-      "encoding": {
-        "theta": { "field": "share", "type": "quantitative", "stack": true, "scale": { "domain": [ 0, 1 ] } },
-        "order": { "field": "position", "type": "quantitative" },
-        "color": {
-          "condition": { "test": "datum.segment === 'value'", "field": "Status Color", "type": "nominal", "scale": null },
-          "value": "#E5E7EB"
-        }
+      "mark": { "type": "arc", "theta": 0, "theta2": { "expr": "datum.sweep" }, "innerRadius": { "expr": "inner" }, "outerRadius": { "expr": "outer" } },
+      "encoding": { "color": { "field": "Status Color", "type": "nominal", "scale": null } }
+    },
+    {
+      "mark": {
+        "type": "text", "baseline": "bottom", "dy": 4, "fontWeight": 600, "color": "#1F2933",
+        "fontSize": { "expr": "outer * 0.42" },
+        "text": { "expr": "datum.known ? pbiFormat(datum['Attainment'], '0%') : '–'" }
       }
     },
     {
-      "transform": [ { "calculate": "isValid(datum['Attainment']) ? format(datum['Attainment'], '.1%') : 'No data'", "as": "label" } ],
-      "mark": { "type": "text", "fontSize": 24, "fontWeight": "bold", "color": "#111827" },
-      "encoding": { "text": { "field": "label", "type": "nominal" } }
+      "mark": {
+        "type": "text", "baseline": "top", "dy": 8, "color": "#3E4C59",
+        "fontSize": { "expr": "max(10, outer * 0.16)" },
+        "text": { "expr": "datum.known ? datum['Status'] : 'No data'" }
+      }
     }
   ],
   "config": { "font": "Segoe UI", "view": { "stroke": null } }
 }
 ```
 
-- **Above 100%:** the ring is full and the text shows the real value. If the excess matters, use the bullet chart.
-- **Half-moon:** add `"range": [ -1.5708, 1.5708 ]` to the `theta` scale.
-- **Status word:** add it below, or in the title of the visual. Color alone is not enough.
-- **One metric only.** To compare categories, use the bullet chart.
-- The radius is fixed. For a ring that adapts to its space, use `dashboard-premium-powerbi`.
+## Adapt it
+
+- **Thicker or thinner:** the `0.78` in `inner`. Closer to 1 is thinner.
+- **Long status words:** they have to fit inside the ring. Shorten the word, not the letters.
+
+## Know that
+
+- The ring follows the smaller side of the visual.
+- Above 100% it is full, and the number has the real value. If the part above is the message, use [categories against their targets](./deneb-bullet.md), even with one category.
+- **Never several rings side by side.** People compare lengths well and angles badly.

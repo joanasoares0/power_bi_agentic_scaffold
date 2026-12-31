@@ -1,43 +1,47 @@
-# Checklist for a Deneb visual
+# Before showing it to anyone
 
-Report each item as passed, failed or **not tested**.
+Try to break it. For each test, write **passed**, **failed** or **not tested**.
 
-## Data
+## Change the data
 
-- [ ] Real fields, confirmed grain and number of rows
-- [ ] Correct aggregation; ratios calculated from the totals
-- [ ] Explicit sorting; last period found by its key
-- [ ] Blank and zero handled, and different from each other
-- [ ] Validated with DAX in the same filter context, and against `AGENTS.md`
+| Do this | It must |
+|---|---|
+| Select a period with no data | Say it in words |
+| Select an item with no target | Show the value, with no status color |
+| Select one item, then several, then all | Show the right total each time |
+| Find a value of zero and a blank one | Look different |
+| Select the month still open | Not look like a fall |
+| Compare the total and one row with DAX, with the same filters | Match exactly |
 
-## JSON
+## Change the space
 
-- [ ] Valid, with the right provider
-- [ ] Every `source` and field exists; signal names are unique
-- [ ] Tokens in signals, meaningful names, no redundancy
+| Do this | It must |
+|---|---|
+| Reduce it to the smallest size in the brief | Keep the answer, and lose the details |
+| Double its size | Not leave the text tiny in a corner |
+| Use the longest name in the data | Not cut or cover anything |
 
-## Design
+## Change the reader
 
-- [ ] Clear business question; the main KPI dominates
-- [ ] Consistent grid, up to 4 type levels, controlled accent
-- [ ] Controlled density, justified decoration
-- [ ] States: no data, required selection, division by zero
+| Do this | It must |
+|---|---|
+| Look at it for two seconds | Give the answer |
+| See it in shades of grey | Still show what is good and bad |
+| Measure the contrast of the smallest text | Be at least 4.5 : 1 |
+| Read the alt text without looking | Make sense, with the question it answers |
 
-## Responsiveness
+## Change the place
 
-- [ ] Uses `width` and `height`; has a compact layout
-- [ ] Essential information preserved, with no collision or clipping
+| Do this | It must |
+|---|---|
+| Open it in the Service | Look the same as in Desktop |
+| Export to PDF, open it on a phone, embed it | Work, in the ones the project uses |
+| Use a computer with another language | Show dates and decimals in the right format |
+| Click it, and then a visual next to it | Do what the brief says |
 
-## Power BI
+## Read the code
 
-- [ ] Reacts to the expected filters
-- [ ] Format and locale correct; theme respected
-- [ ] Tooltip only if it adds something; cross-filter only if needed, with visible selection
-- [ ] No external data, image, font or script
-- [ ] Desktop, Service, PDF export and mobile, when relevant
-
-## Accessibility
-
-- [ ] Status does not depend on color alone; red and green are never the only contrast
-- [ ] Sufficient contrast, readable text, intuitive reading order
-- [ ] `description` in the spec, and alt text on the visual
+- [ ] No address: no image, font or data from outside.
+- [ ] Colors and limits defined once, at the top.
+- [ ] No field that is not in the visual, and no field in the visual that is not used.
+- [ ] A `description` that says what the visual shows.

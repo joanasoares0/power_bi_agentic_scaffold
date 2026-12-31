@@ -1,77 +1,81 @@
 ---
 name: html-deneb-visuals
-description: Creates Power BI visuals beyond the native ones from ready templates, using HTML measures for cards, variance cards, benchmark tables and sparklines in cells, and Deneb with Vega-Lite for bullet charts, progress rings and styled area or line charts. Use when the request mentions HTML measure, HTML Content, a nicer card, table with sparkline, traffic light, gauge, bullet chart, Deneb or Vega-Lite. For a custom composition with several zones, responsive layout or advanced interaction, use dashboard-premium-powerbi.
+description: Ready templates for what native Power BI visuals cannot draw. HTML measures for KPI cards and tables with a trend in each row, SVG measures for small bars inside native tables and matrices (no custom visual needed), and simple Deneb charts in Vega-Lite (actual against target, progress ring, line with comparison). Use for an HTML measure, HTML Content, SVG measure, nicer card, table with sparkline, traffic light, gauge, bullet chart, Deneb, Vega-Lite, or to replace R or Python visuals. For one visual with several zones, its own layout or advanced interaction, use dashboard-premium-powerbi.
 ---
 
-# HTML and Deneb visuals
+# HTML, SVG and Deneb templates
 
-Two parts:
+Copy a template, connect it to the measures of the project, test it with bad data. Do not start from an empty page.
 
-- **The project contract:** palette, measures, row dimension and thresholds. It changes between projects.
-- **The engine:** techniques, templates and safeguards. It stays the same.
+> `[Invoiced Revenue]`, `dim_store[Store]` and the other names are **examples**. Use only fields that exist.
 
-> Names such as `[Invoiced Revenue]` or `dim_store[Store]` are **examples**. Use only fields and measures that exist. If in doubt, ask.
+## 1. Do you need one?
 
-## Step 1: choose the technique
+A native visual with the theme is faster to build, works with the keyboard and with a screen reader, and somebody else can change it. Use a template when it cannot show what is needed. Then:
 
-First ask whether a native visual with the theme is enough. If not:
-
-| What is needed | Technique | Template |
+| The reader needs | Use | Template |
 |---|---|---|
-| Card, KPI, variance card | **HTML** (DAX measure) | [html-card](./references/html-card.md) |
-| Benchmark table, traffic light, sparkline in the cell | **HTML** | [html-table-sparkline](./references/html-table-sparkline.md) |
-| Bullet chart: bar, target, scale | **Deneb** (Vega-Lite) | [deneb-bullet](./references/deneb-bullet.md) |
-| Progress ring or half-moon | **Deneb** | [deneb-gauge](./references/deneb-gauge.md) |
-| Area or line with gradient | **Deneb** | [deneb-area](./references/deneb-area.md) |
-| Several zones, responsive layout, advanced interaction | **Deneb** (Vega) | `dashboard-premium-powerbi` |
+| One number with its target | HTML | [html-card](./references/html-card.md) |
+| A table with a trend in each row | HTML | [html-table-sparkline](./references/html-table-sparkline.md) |
+| A small bar inside a **native** table, matrix or card | SVG | [svg-measure](./references/svg-measure.md) |
+| Several categories against their targets | Deneb | [deneb-bullet](./references/deneb-bullet.md) |
+| One percentage, as a shape | Deneb | [deneb-gauge](./references/deneb-gauge.md) |
+| A trend against another period | Deneb | [deneb-area](./references/deneb-area.md) |
+| Several of these in one visual | Deneb, in Vega | `dashboard-premium-powerbi` |
 
-- **Text, layout and traffic lights → HTML. Axes, arcs and graphic precision → Deneb.**
-- If people need to click the visual to filter others, use Deneb or a native visual.
-- Open the template **before** writing code.
+What decides between them:
 
-## Step 2: fill in the contract
+| | HTML | SVG | Deneb |
+|---|---|---|---|
+| **Written in** | A DAX measure | A DAX measure | JSON, inside the visual |
+| **Needs a custom visual** | Yes | **No** | Yes |
+| **A click filters the page** | No | No | Yes, if turned on |
+| **Follows the theme** | No | No | Yes, with `pbiColor` |
 
-| Item | Where it comes from |
+**R and Python visuals are not an option.** They [stop working in May 2027](https://learn.microsoft.com/power-bi/connect-data/service-python-packages-support), including in published reports. Replace the ones that exist.
+
+## 2. Collect what the template needs
+
+- [ ] **Permission:** "Custom visuals" in `CONVENTIONS.md`. If they are not allowed, only SVG is left.
+- [ ] **Measures:** all of them in the catalog and in the model. If one is missing, `bus-matrix` and then `dax-measures`.
+- [ ] **Status word and color:** two measures, from `dax-patterns.md` in `dax-measures`. The limits come from `AGENTS.md`.
+- [ ] **Colors:** those of `report-theme`. The templates have its default ones.
+
+| Used for | Color |
 |---|---|
-| Palette | The theme (`report-theme`). The templates use its placeholder colors |
-| Font | `Segoe UI, system-ui, sans-serif`. **Never** load a font from a URL |
-| Measures used | The catalog. If one is missing, create it first (`bus-matrix` → `dax-measures`) |
-| Row dimension | E.g. `dim_store[Store]` |
-| Thresholds | "Status thresholds" in `AGENTS.md` |
-| Whether the visual is allowed | "Custom visuals" in `CONVENTIONS.md` |
+| Main text, secondary text | `#1F2933`, `#3E4C59` |
+| Background, tracks and lines | `#FFFFFF`, `#DCE3EA` |
+| Data | `#1F5FA8` |
 
-Default tokens:
+**If the theme changes, HTML and SVG do not.** Search the measures for the old colors.
 
-- Card `#FFFFFF` · strong text `#111827` · soft text `#4B5563` · track `#E5E7EB`
-- Good `#1A9E6B` · attention `#C98A12` · bad `#D64545` · accent `#1F5FA8`
-- Shadow `0 6px 20px rgba(16,24,40,.08)` · radius `16px`
-- On a status-colored background, check the contrast of the text (4.5:1).
+## 3. Rules for every template
 
-## Step 3: status and color measures
+**The number**
 
-- A color measure returns a HEX value, for HTML and Deneb to use directly. Pattern in `dax-measures` (`references/dax-patterns.md`).
-- **One place for each color:** change the measure, not every visual.
-- The theme does not reach HTML. If the palette changes, update the color measures and the templates.
-- Presentation measures go in the catalog with `Type = Presentation`, in their own folder, with no business rule inside: they only use other measures.
+- Totals and percentages come from measures. The visual only draws.
+- No data is written as "No data" or a dash. It is not zero, and it has no status color.
+- An HTML or SVG measure is the last step: no other measure uses it. In the catalog, `Type = Presentation`.
 
-## Safeguards
+**The reader**
 
-- **Light:** short inline CSS. No `<script>`, external font or external image.
-- **Self-contained:** a Deneb spec uses only `dataset`, never a URL.
-- **Escape text** that comes from data before putting it in HTML: `&`, `<` and `>`. See the templates.
-- **Never color alone:** always with a number, arrow or word.
-- **Blank is not zero:** show a dash or "No data", without a status color.
-- **Totals and ratios** come from measures, not from calculations inside the visual.
-- **Privacy:** no rows about people.
-- **Accessibility:** screen readers read little of these visuals. Fill in the alt text, and offer a native table when the exact values matter.
-- **Third-party visuals:** the version, certification and administrator settings decide whether they work in the Service, in PDF export and when embedded. Test there.
+- Status always has its word or number. Color only helps to find it.
+- A screen reader gets little or nothing from these visuals. Write the alt text, and have the exact values in a native table.
+- No rows about people, unless `AGENTS.md` allows it.
+
+**The code**
+
+- Nothing comes from outside: no script, font, image or data from an address.
+- Text from the data can contain `&`, `<` or `>`. Replace them before putting it in HTML or SVG.
+- Numbers used to draw (widths, positions) go through `FORMAT ( ..., "0" )`. In many languages the decimal separator is a comma, and the drawing breaks.
 
 ## Gate: how to deliver
 
-1. **Technique and reason,** in one sentence.
-2. **Measures and fields:** which ones, whether they exist, and for Deneb, the exact names expected in the dataset.
-3. **The code:** the complete DAX measure or the complete JSON.
-4. **Checks:** one number against the reference, one item with no data, one filter, and the text size on the page.
-5. **Not tested:** e.g. PDF, mobile, embedded.
-
-- Improved a template while building? Suggest updating it in this skill.
+1. **Before:** which template, and why a native visual is not enough.
+2. **The complete code,** with the list of measures and, in Deneb, the exact name each field must have in the visual.
+3. **Ask the person to try it with:**
+   - [ ] a value confirmed in another visual;
+   - [ ] an item with no data, and one with no target;
+   - [ ] one item selected, and the total;
+   - [ ] the final size on the page.
+4. **Say what was not tested.** The usual ones: the Service, PDF export, the phone and an embedded report. Custom visuals can behave differently in each.
