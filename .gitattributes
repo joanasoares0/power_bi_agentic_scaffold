@@ -1,0 +1,12 @@
+# Git stores every text file with LF. Each computer gets its usual line endings.
+* text=auto
+
+# The Git hooks run in sh: with Windows line endings, they fail
+.claude/hooks/git/* text eol=lf
+*.py  text eol=lf
+
+# Never converted or compared line by line
+*.pbix binary
+*.xlsx binary
+*.png  binary
+*.abf  binary

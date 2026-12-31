@@ -16,5 +16,9 @@ scripts/bpa/_tools/
 __pycache__/
 *.pyc
 
+# Files of the operating system
+.DS_Store
+Thumbs.db
+
 # Written by fabric-cicd when it runs
 fabric_cicd*.log
