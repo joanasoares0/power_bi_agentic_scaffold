@@ -1,7 +1,7 @@
 # Open Topics
 
-[Briefly explain what belongs on this list and how statuses are used.]
+Questions with no answer yet, from the minutes, the specs and the work itself. A question leaves the list when its answer is in `context/silver/` or `AGENTS.md`.
 
 | Index | Issue | Proposed solution | Waiting on | Owner | Priority | Due date | Status |
 |---:|---|---|---|---|---|---|---|
-| 1 | [Describe one unresolved question or gap.] | [Suggest a concrete next step or decision.] | [Person, team, or “None”] | [Person responsible for follow-up] | [High / Medium / Low] | [YYYY-MM-DD or “—”] | [Open / In progress / Blocked / Resolved] |
+| 1 | <one question> | <next step or decision> | <person, team or "None"> | <who follows it up> | <High / Medium / Low> | <YYYY-MM-DD or "–"> | <Open / In progress / Blocked / Resolved> |

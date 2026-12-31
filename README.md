@@ -8,6 +8,78 @@ A starting point for Power BI projects built together with AI agents (Claude Cod
 2. **Adapt** each item you keep to your project: templates, skills and scripts.
 3. **Develop** the semantic model and the report on top of that base.
 
+## How to use this repository
+
+**The steps, from the copy to the first delivery.** Steps 1 to 3 are done once. Step 4 repeats for every feature.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 340, "nodeSpacing": 25, "rankSpacing": 35}}}%%
+flowchart TD
+    subgraph S1["1. Select and adapt"]
+        A["Copy this repository"] --> B(["Who does the setup?"])
+        B -->|"the agent, with you<br/>(recommended)"| C["Run <b>scaffold-setup</b><br/>it asks, proposes a plan,<br/>and changes what you approve"]
+        B -->|"by hand"| D["Follow the lists in<br/><b>Getting started</b>"]
+        C --> E["AGENTS.md and CONVENTIONS.md ready,<br/>and only what the team will use"]
+        D --> E
+    end
+
+    subgraph S2["2. Load the context"]
+        F["Put briefings and transcripts<br/>in context/bronze"] --> G["Run <b>transcript-to-minutes</b>"]
+        G --> H["You approve context/silver<br/>and the changes to AGENTS.md"]
+    end
+
+    subgraph S3["3. Prepare the model"]
+        I(["Is there already a model?"])
+        I -->|"no"| J["Define the metrics: <b>bus-matrix</b><br/>Build the tables: <b>data-modeling</b>"]
+        I -->|"yes"| K["Save it as PBIP in src<br/>Review it: <b>model-audit</b>"]
+    end
+
+    subgraph S4["4. Develop, one feature at a time"]
+        L["Write the spec:<br/><b>team-practices</b>"] --> M["You approve the spec"]
+        M --> N["Build on a branch:<br/>measures, model or report"]
+        N --> O["Test and document"]
+        O --> P["Review and publish"]
+        P -->|"next feature"| L
+    end
+
+    S1 --> S2 --> S3 --> S4
+```
+
+**The choices in step 1.** Answer each question as a team: the answer says what stays and what goes. `scaffold-setup` asks the same questions.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 340, "nodeSpacing": 25, "rankSpacing": 35}}}%%
+flowchart LR
+    S["Your team"] --> Q1(["Which tasks will you<br/>do with the agent?"])
+    S --> Q2(["Where will the agent<br/>change the model?"])
+    S --> Q3(["Do you want automatic<br/>quality checks?"])
+    S --> Q4(["How will you publish?"])
+    S --> Q5(["Where is the code?"])
+    S --> Q6(["Should some rules<br/>be enforced?"])
+
+    Q1 -->|"these"| A1["Keep those skills,<br/>and team-practices"]
+    Q1 -->|"not these"| A2["Delete the other skills"]
+
+    Q2 -->|"Desktop or PBIP files"| B1["Local MCP server, the default<br/>(not on macOS)"]
+    Q2 -->|"directly in Fabric"| B2["Remote MCP server"]
+    Q2 -->|"MCP is not allowed"| B3["Delete .mcp.json"]
+
+    Q3 -->|"yes, on Windows"| C1["Keep scripts/bpa, and choose<br/>which rules block"]
+    Q3 -->|"no"| C2["Delete scripts/bpa<br/>and bpa.yml"]
+
+    Q4 -->|"from code"| D1["Adapt deploy.py, refresh.py<br/>and test-data.py"]
+    Q4 -->|"by hand, or with<br/>deployment pipelines"| D2["Delete src/parameter.yml, and<br/>the scripts you will not run"]
+
+    Q5 -->|"GitHub"| E1["Review and adapt .github,<br/>one workflow at a time"]
+    Q5 -->|"Azure DevOps or other"| E2["Move commit_template.md to docs,<br/>delete .github, and build<br/>your own pipeline"]
+
+    Q6 -->|"yes"| F1["Turn on the hooks you choose"]
+    Q6 -->|"no"| F2["Delete .claude/hooks"]
+```
+
+- **Not sure yet?** Keep the item, and record the question in [`context/open_topics.md`](context/open_topics.md).
+- **Before deleting,** see what depends on it in [Select](#1-select). The details of each step are in [Getting started](#getting-started).
+
 ## How context flows
 
 An agent is only as good as the context it gets. Project knowledge moves through layers, from raw to approved:
@@ -50,6 +122,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 │   └── open_topics.md         Unresolved questions, with owner and status
 ├── docs/
 │   ├── mcp-setup.md           MCP servers and plugins: what they are and how to choose
+│   ├── pr-validation.md       How a pull request is checked: logic, setup, failures
 │   ├── specs/                 One spec per feature or change
 │   └── project/               Project, model and report documentation
 ├── prompts/                   Reusable prompts: visuals, measures and modeling
@@ -68,7 +141,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 | [`AGENTS.template.md`](AGENTS.template.md) | Tell the agent about the business, the approved definitions and the golden rules. See it filled in: [`AGENTS.example.md`](AGENTS.example.md) |
 | [`CONVENTIONS.template.md`](CONVENTIONS.template.md) | Record the kickoff decisions: Fabric IQ, table names, where measures live, slicers or filter pane |
 | [`spec-template.md`](.claude/skills/team-practices/references/spec-template.md), in `team-practices` | Write the spec of a feature or change. Specs are saved in `docs/specs/` |
-| [`docs/project/`](docs/project/) | Document the project (`README.md`), each model (`xxx_semantic_model.md`) and each report (`xxx_report.md`) |
+| [`docs/project/`](docs/project/) | Document the project (`README.md`), each model (`template.semantic-model.md`) and each report (`template.report.md`), and propose missing KPIs (`kpi_gap_analysis.md`) |
 | [`context/open_topics.md`](context/open_topics.md) | Track open questions |
 | [`prompts/`](prompts/README.md) | Copy a ready prompt for a frequent request: review a page, investigate a wrong number, check the impact of a change |
 | [`.github/commit_template.md`](.github/commit_template.md) | Write commit messages in one pattern. The team chooses: by project part (`model`, `measures`, `report`...) or Conventional Commits (`feat`, `fix`...) |
@@ -104,15 +177,17 @@ Some tasks, such as designing report pages, rely on Microsoft's own skills. They
 | [`scripts/refresh.py`](scripts/refresh.py) | Refreshes the deployed models | `deploy.yml` |
 | [`scripts/test-data.py`](scripts/test-data.py) | Checks that every measure of the deployed models evaluates, and runs the `Tests.Run` function of the models that have one. A model without it gives a warning. Template and instructions: [`scripts/tests/`](scripts/tests/README.md) | `deploy.yml`, or `test-data.yml` to run only the tests |
 
-- `pr-validation.yml` chains them: BPA → deploy, refresh and test → result. **It deploys to the development workspace** on every non-draft pull request to `main` that changes `src/`, `scripts/` or `.github/`, once `src/` has a model or report. Deployments wait for each other, because the workspace is shared. Pull requests from forks only run BPA. A manual run only deploys if you tick `deploy`.
+- `pr-validation.yml` chains them: BPA → deploy, refresh and test → result. [How it works, how to set it up and how to read a failure](docs/pr-validation.md). **It deploys to the development workspace** on every non-draft pull request to `main` that changes `src/`, `scripts/` or `.github/`, once `src/` has a model or report. Deployments wait for each other, because the workspace is shared. Pull requests from forks only run BPA. A manual run only deploys if you tick `deploy`.
 - **To block a merge that fails,** protect `main` and make **`result`** the required check. Only that one: GitHub counts the other jobs as passed when they are skipped.
 - **The deployment runs code of the pull request with your credentials.** In a repository where not everyone should have that access, add required reviewers to the `DEV` environment.
 - The Python scripts share `scripts/fab_client.py`, and the workflows share `.github/actions/fabric-setup/`. If you keep one of them, keep what it shares.
-- `copilot-setup-steps.yml` prepares the environment for the GitHub Copilot cloud agent.
+- `dependabot.yml` proposes new versions of the actions and Python packages once a month. Optional.
+- `copilot-setup-steps.yml` installs Python and the packages for the GitHub Copilot cloud agent. It does not sign in, so the agent cannot publish.
+- **By default, every quality rule only warns.** `scaffold-setup` asks the team which ones should block a merge, starting from [the 12 we recommend](scripts/bpa/README.md#recommended-to-block).
 
 **BPA tools:** Tabular Editor and FAB Inspector are not in this repository. `bpa.ps1` downloads them to `scripts/bpa/_tools/` (about 50 MB) the first time it runs, so that run needs internet access. The folder is in `.gitignore`: do not commit it. The versions are fixed in `bpa.ps1`, with the hash of each download. To update one, change its version, address and hash there.
 
-The scripts and workflows are generic examples of what is possible. Adapt them and test them on your side before relying on them.
+**The scripts and workflows are only a starting point.** You may use them or not: it depends on your architecture, your platform (GitHub, Azure DevOps or another) and your tools. CI/CD needs careful thought: review every part as a team, adapt it, and test it on your side before relying on it.
 
 ### CI/CD options
 
@@ -156,18 +231,27 @@ The names are always `powerbi-authoring-local` and `powerbi-authoring-remote`: `
 
 ### 1. Select
 
-Copy this repository and delete what you will not use. For example, a team that does not deploy from code can drop `deploy.py`, `refresh.py`, `test-data.py` and their workflows. `pr-validation.yml` calls `bpa.yml` and `deploy.yml`. If you delete one, remove its job there too, and its lines in the `result` job, or GitHub rejects the workflow. If you remove a skill, also remove it from the tables in `AGENTS.template.md` and `team-practices`.
+Copy this repository. Before adapting anything, decide as a team what you will use, and delete the rest:
+
+| Group | Decide | If you do not use it |
+| --- | --- | --- |
+| **Skills** | Which tasks will you do with the agent? | Delete the folder of each skill you do not need. Keep `team-practices` |
+| **Hooks** | Should some rules be enforced, or only written? | Delete `.claude/hooks/`, or only the examples you did not choose |
+| **GitHub** | Is the code on GitHub, and do you want these workflows? | Delete `.github/` and `docs/pr-validation.md`. Move `commit_template.md` to `docs/` first: it works with any Git platform. On GitHub without these workflows, keep the two templates |
+| **Scripts** | Which will you run, by hand or in a pipeline? | Delete those you will not run, and the workflows that call them |
+
+The scripts work without GitHub, but the workflows do not work without the scripts. `pr-validation.yml` calls `bpa.yml` and `deploy.yml`. If you delete one, remove its job there too, and its lines in the `result` job, or GitHub rejects the workflow. If you remove a skill, also remove it from the tables in `AGENTS.template.md` and `team-practices`.
 
 ### 2. Adapt
 
-- [ ] **Agent files:** copy `AGENTS.template.md` to `AGENTS.md` and `CONVENTIONS.template.md` to `CONVENTIONS.md`. Claude Code reads `AGENTS.md` directly from version 2.1.277, so you do not need a `CLAUDE.md`. If you have one, it must import `@AGENTS.md`: otherwise Claude Code reads only the `CLAUDE.md`.
+- [ ] **Agent files:** copy `AGENTS.template.md` to `AGENTS.md` and `CONVENTIONS.template.md` to `CONVENTIONS.md`. Claude Code reads `AGENTS.md` directly from version 2.1.277, so you do not need a `CLAUDE.md`. If you have one, it must import `@AGENTS.md`: otherwise Claude Code reads only the `CLAUDE.md`. A personal `CLAUDE.local.md` has the same effect.
 - [ ] **Placeholders:** replace every `<...>` and every row marked *(example)*. The next step can help fill in the business rules.
 - [ ] **Skill content:** replace the generic examples with your own tables, rules and standards. Keep each skill in `.claude/skills/<skill-name>/SKILL.md`: in Claude Code, `/skills` lists the ones it found.
 - [ ] **MCP server:** choose local, remote or none. See [`docs/mcp-setup.md`](docs/mcp-setup.md).
 - [ ] **Workspace:** copy `.env.example` to `.env` and replace `WORKSPACE_DEV` with the name of your development workspace. Change it in `deploy.yml` and `test-data.yml` too.
 - [ ] **Scripts:** review the BPA rules in `scripts/bpa/` (some contradict the skills: `scaffold-setup` lists them), and the item types that `deploy.py` publishes.
 - [ ] **CI/CD:** decide how changes reach each environment, and delete what you do not use. See [CI/CD options](#cicd-options).
-- [ ] **GitHub:** to use the workflows, create a `DEV` environment and the `AZURE_CREDENTIALS` secret.
+- [ ] **GitHub:** to use the workflows, create the `DEV` environment and the sign-in to Azure. No password is stored. See [the setup](docs/pr-validation.md#set-it-up).
 
 ### 3. Load the context
 
@@ -183,7 +267,7 @@ Copy this repository and delete what you will not use. For example, a team that 
 3. Define the metrics with `bus-matrix`.
 4. For each feature: write the spec, review it, implement, test and document.
 
-To run the Python scripts from the repository root:
+To run the Python scripts from the repository root, with Python 3.11 or later:
 
 ```bash
 pip install -r scripts/requirements.txt

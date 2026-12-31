@@ -51,6 +51,8 @@ The same server, running in two places:
 | On a Mac | Remote, or no MCP: the agent edits the TMDL files |
 | MCP is not allowed in the company | None: the agent edits the TMDL files |
 
+**Microsoft recommends the remote server** whenever the environment allows it, because there is nothing to install or update. This scaffold starts with the local one for another reason: the work is done in the files of the repository, and the remote server cannot reach them.
+
 **Choose one, not both.** Microsoft advises against registering the two at the same time: the tools overlap and the agent may pick the wrong one. If team members need different ones, each person turns off the project's server and adds their own (see below).
 
 ## Set up
@@ -64,6 +66,8 @@ The same server, running in two places:
 5. Open the `.pbip` in Desktop and ask: "Connect to '<file name>' in Power BI Desktop".
 
 ### Remote
+
+First, a Fabric administrator must turn on the tenant setting **Users can use the Power BI Model Context Protocol server endpoint**. Without it, the sign-in fails.
 
 For the whole team, replace the content of `.mcp.json`:
 
@@ -112,7 +116,7 @@ Delete `.mcp.json`. The skills also work on the files, but the DAX is not valida
 - **No hook in this repository confirms changes to published models.** Protect them with permissions in the workspace.
 - **To only read:** add `"--readonly"` to the `args` of the local server. This also blocks changes in Desktop.
 - **Data:** what the server reads (structure and query results) goes to the AI model. Follow the privacy rules in `AGENTS.md`.
-- **Version:** `@latest` always downloads the newest version. To make everyone use the same one, replace it with a version number.
+- **Version:** `@latest` always downloads the newest version. It is not fixed here because the `powerbi-authoring` plugin also uses `@latest`, and Claude Code only recognizes the two as one server when the command is the same. Without that plugin, replace it with a version number (e.g. `@1.0.2`), so that everyone uses the same one.
 
 ## Sources
 
