@@ -1,44 +1,33 @@
-# Runs test-data.py against the configured Fabric development workspace: every measure must evaluate,
-# and the Tests.Run function must pass in the models that have one.
-# Uses the DEV environment and authenticates Fabric CLI through Azure CLI with AZURE_CREDENTIALS.
-# Supports calls from other workflows and manual runs.
+# Tests the models that are already in the development workspace: every measure must evaluate,
+# and Tests.Run must pass where it exists. pr-validation.yml does not call it: there, deploy.yml runs the same tests. What it checks: scripts/tests/README.md
+#
+# Needs: the DEV environment and its AZURE_CREDENTIALS secret, with access to the workspace.
 name: test-data
 
 on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
-  WORKSPACE_NAME: "WORKSPACE_DEV"
+  WORKSPACE_NAME: WORKSPACE_DEV # the same as in deploy.yml
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    environment: "DEV"
+    environment: DEV
+    concurrency: # the same lock as in deploy.yml
+      group: dev-workspace
+      cancel-in-progress: false
+      queue: max
     timeout-minutes: 30
-
     steps:
-      - name: Check out the code
-        uses: actions/checkout@v6
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/fabric-setup
         with:
-          python-version: "3.14"
+          credentials: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Install Python dependencies
-        run: |
-          python -m pip install -r scripts/requirements.txt
-
-      - name: Azure Login
-        uses: azure/login@v2
-        with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-          allow-no-subscriptions: true
-
-      - name: Fabric CLI Login
-        run: fab auth login --azure-cli
-
-      - name: Run Data Tests
-        run: >
-          python scripts/test-data.py
+      - name: Test
+        run: python scripts/test-data.py

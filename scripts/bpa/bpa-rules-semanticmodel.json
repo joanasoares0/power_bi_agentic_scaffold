@@ -414,10 +414,10 @@
     "CompatibilityLevel": 1200
   },
   {
-    "ID": "PROVIDE_DESCRIPTIONS_FOR_TABLES_MEASURES_AND_COLUMNS",
-    "Name": "[Maintenance] Provide descriptions for tables, measures and columns",
+    "ID": "VISIBLE_OBJECTS_NEED_A_DESCRIPTION",
+    "Name": "[Maintenance] Visible objects need a description",
     "Category": "Maintenance",
-    "Description": "All tables, measures and columns, including hidden objects, must have a non-empty description. Descriptions containing only whitespace are considered missing.",
+    "Description": "Report authors and Copilot read the description of tables, columns and measures. Hidden objects are not checked.",
     "Severity": 2,
     "Scope": "Table, CalculatedTable, CalculationGroup, Measure, DataColumn, CalculatedColumn, CalculatedTableColumn",
     "Expression": "not IsHidden and string.IsNullOrWhiteSpace(Description)",
@@ -539,9 +539,9 @@
   },
   {
     "ID": "DATECOLUMN_FORMATSTRING",
-    "Name": "[Formatting] Provide format string 'yyyy-mm-dd' for \"Date\" columns",
+    "Name": "[Formatting] Provide format string for \"Date\" columns",
     "Category": "Formatting",
-    "Description": "Columns of type \"DateTime\" that have \"Month\" in their names should be formatted as \"yyyy-mm-dd\".",
+    "Description": "Date columns use the unambiguous format \"yyyy-mm-dd\".",
     "Severity": 1,
     "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn",
     "Expression": "Name.IndexOf(\"Date\", \"OrdinalIgnoreCase\") >= 0 \r\nand \r\nDataType = \"DateTime\" \r\nand \r\nFormatString <> \"yyyy-mm-dd\"",
@@ -555,7 +555,7 @@
     "Description": "Visible measures should have their format string property assigned",
     "Severity": 2,
     "Scope": "Measure",
-    "Expression": "not IsHidden \r\nand not Table.IsHidden \r\nand string.IsNullOrWhitespace(FormatString)",
+    "Expression": "not IsHidden \r\nand not Table.IsHidden \r\nand string.IsNullOrWhitespace(FormatString) \r\nand string.IsNullOrWhitespace(FormatStringExpression)\r\n    ",
     "CompatibilityLevel": 1200
   },
   {
@@ -574,7 +574,7 @@
     "Category": "Formatting",
     "Severity": 2,
     "Scope": "Measure",
-    "Expression": "not FormatString.Contains(\"$\") and not FormatString.Contains(\"%\") and not (FormatString = \"#,##0\" or FormatString = \"#,0.0\")",
+    "Expression": "not FormatString.Contains(\"$\") and not FormatString.Contains(\"%\") and not (FormatString = \"#,0\" or FormatString = \"#,0.0\")",
     "FixExpression": "FormatString = \"#,0\"",
     "CompatibilityLevel": 1200
   },
@@ -585,7 +585,7 @@
     "Description": "Add Data Category property for appropriate columns.\r\n\r\nReference: https://docs.microsoft.com/power-bi/transform-model/desktop-data-categorization",
     "Severity": 1,
     "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn",
-    "Expression": "string.IsNullOrWhitespace(DataCategory)\r\nand\r\n(\r\n(\r\nName.ToLower().Contains(\"country\")\r\nor \r\n\nName.ToLower().Contains(\"continent\"\n)\r\nor\r\nName.ToLower().Contains(\"city\")\r\n)\r\nand DataType == \"String\"\r\n)\r\nor \r\n(\r\n(\nName.ToLower() == \"latitude\" \n or \nName.ToLower() == \"longitude\")\r\nand (DataType == DataType.Decimal or DataType == DataType.Double)\r\n)",
+    "Expression": "string.IsNullOrWhiteSpace(DataCategory)\r\n&&\r\n(\r\n    (\r\n        (\r\n            Name.ToLower().Contains(\"country\")\r\n            || Name.ToLower().Contains(\"continent\")\r\n            || Name.ToLower().Contains(\"city\")\r\n        )\r\n        && DataType == DataType.String\r\n    )\r\n    ||\r\n    (\r\n        (\r\n            Name.ToLower() == \"latitude\"\r\n            || Name.ToLower() == \"longitude\"\r\n        )\r\n        &&\r\n        (\r\n            DataType == DataType.Decimal\r\n            || DataType == DataType.Double\r\n        )\r\n    )\r\n)\r\n",
     "CompatibilityLevel": 1200
   },
   {

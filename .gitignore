@@ -1,26 +1,20 @@
-apm_modules/
-/scripts/_tools/
-/.artifacts/
+# Secrets and personal settings
 .env
 .env.*
 !.env.example
-__pycache__/
-*.pyc
-.venv/
-fabric_cicd.error.log
-fabric_cicd.debug.log
+.claude/settings.local.json
 
-apm.yml
-notes.md
-
-demos.md
-
-# Power BI local files: cache.abf holds a copy of the imported data
+# Power BI: data and settings of whoever opened the project. cache.abf holds a copy of the imported data
 **/.pbi/cache.abf*
 **/.pbi/localSettings.json
 
-# Tools downloaded by scripts/bpa/bpa.ps1
-/scripts/bpa/_tools/
+# Downloaded by scripts/bpa/bpa.ps1
+scripts/bpa/_tools/
 
-# Personal Claude Code settings
-/.claude/settings.local.json
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Written by fabric-cicd when it runs
+fabric_cicd*.log

@@ -1,43 +1,47 @@
+"""Publishes the semantic models and reports in src/ to one Fabric workspace, with fabric-cicd.
+
+Settings, from the environment or from .env (see .env.example):
+    WORKSPACE_NAME   where to publish. Required
+    ENVIRONMENT      which values of src/parameter.yml to use. Default: DEV
+    AUTH             INTERACTIVE (default), CLI or SPN
+
+Items that exist in the workspace and not in src/ are left alone.
+"""
 import os
-from pathlib import Path
-from azure.identity import InteractiveBrowserCredential, AzureCliCredential, EnvironmentCredential
-from dotenv import load_dotenv
+
+import azure.identity
 from fabric_cicd import FabricWorkspace, publish_all_items
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+from fab_client import ROOT, say, target_workspace
 
-environment = (os.getenv("ENVIRONMENT") or "").strip().upper() or "DEV"
-workspace_name = os.getenv("WORKSPACE_NAME")
-auth_mode = (os.getenv("AUTH") or "INTERACTIVE").strip().upper()
-
-if not workspace_name:
-    raise ValueError("Set WORKSPACE_NAME in the environment or root .env file")
-
-print(f"Auth Mode: {auth_mode}", flush=True)
-
-# Authentication (SPN or Interactive)
-
-if auth_mode == "INTERACTIVE":
-    credential = InteractiveBrowserCredential()
-elif auth_mode == "SPN":    
-    credential = EnvironmentCredential()
-elif auth_mode == "CLI":    
-    credential = AzureCliCredential()
-else:
-    raise ValueError("AUTH must be INTERACTIVE, SPN or CLI")
-
-print(f"Deployment environment: {environment}", flush=True)
-
-print(f"Target workspace: {workspace_name}", flush=True)
-
-workspace_params = {
-    "workspace_name": workspace_name,
-    "environment": environment,
-    "repository_directory": "./src",
-    "item_type_in_scope": ["SemanticModel", "Report"],
-    "token_credential": credential,
+ITEM_TYPES = ["SemanticModel", "Report"]
+SIGN_IN = {
+    "INTERACTIVE": azure.identity.InteractiveBrowserCredential,  # opens the browser
+    "CLI": azure.identity.AzureCliCredential,  # reuses "az login"
+    "SPN": azure.identity.EnvironmentCredential,  # reads the AZURE_* variables
 }
 
-target_workspace = FabricWorkspace(**workspace_params)
 
-publish_all_items(target_workspace)
+def setting(name: str, default: str) -> str:
+    return (os.getenv(name) or default).strip().upper()
+
+
+def main():
+    workspace = target_workspace()
+    environment = setting("ENVIRONMENT", "DEV")
+    sign_in = setting("AUTH", "INTERACTIVE")
+    if sign_in not in SIGN_IN:
+        raise SystemExit(f"AUTH is '{sign_in}'. Use one of: {', '.join(SIGN_IN)}")
+
+    say(f"Publishing {' and '.join(ITEM_TYPES)} items to '{workspace}' ({environment}, sign-in: {sign_in})")
+    publish_all_items(FabricWorkspace(
+        workspace_name=workspace,
+        environment=environment,
+        repository_directory=str(ROOT / "src"),
+        item_type_in_scope=ITEM_TYPES,
+        token_credential=SIGN_IN[sign_in](),
+    ))
+
+
+if __name__ == "__main__":
+    main()

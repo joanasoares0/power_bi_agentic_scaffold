@@ -1,7 +1,5 @@
-# Runs Best Practice Analyzer (BPA) checks on every semantic model and report under src, at any depth.
-# Errors fail the job. Warnings are shown and do not.
-# Caches BPA tools and runs report checks even if semantic model checks fail.
-# Supports calls from other workflows and manual runs.
+# Best practice checks on every semantic model and report in src/. An error fails the run, a warning does not.
+# Needs no secrets and no workspace: it only reads the files.
 name: bpa
 
 on:
@@ -13,33 +11,17 @@ permissions:
 
 jobs:
   bpa:
-    runs-on: windows-latest
+    runs-on: windows-latest # the tools only exist for Windows
     timeout-minutes: 30
-
     steps:
-      - name: Check out the code
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
 
+      # The tools are downloaded again when bpa.ps1 changes
       - uses: actions/cache@v5
-        id: cache-tools
         with:
-          path: |
-            ./scripts/bpa/_tools/
-          key: ${{ runner.os }}-tools
+          path: scripts/bpa/_tools
+          key: bpa-tools-${{ hashFiles('scripts/bpa/bpa.ps1') }}
 
-      - name: BPA Semantic Models
-        id: bpa-semantic-models
+      - name: Check models and reports
         shell: pwsh
-        run: |
-          $items = @(Get-ChildItem -Path ./src -Recurse -Directory -Filter *.SemanticModel | ForEach-Object FullName)
-          if ($items.Count -eq 0) { Write-Host "::warning::No semantic model found in src: nothing was checked."; exit 0 }
-          .\scripts\bpa\bpa.ps1 -src $items
-
-      - name: BPA Reports
-        if: ${{ success() || steps.bpa-semantic-models.conclusion == 'failure' }}
-        id: bpa-reports
-        shell: pwsh
-        run: |
-          $items = @(Get-ChildItem -Path ./src -Recurse -Directory -Filter *.Report | ForEach-Object FullName)
-          if ($items.Count -eq 0) { Write-Host "::warning::No report found in src: nothing was checked."; exit 0 }
-          .\scripts\bpa\bpa.ps1 -src $items
+        run: ./scripts/bpa/bpa.ps1 -src ./src

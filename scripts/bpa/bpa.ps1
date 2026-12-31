@@ -1,141 +1,123 @@
-param (
-    $src = @("**\*.SemanticModel", "**\*.Report")        
+<#
+.SYNOPSIS
+    Checks the semantic models and reports of this repository against best practice rules.
+
+.DESCRIPTION
+    Models are checked by Tabular Editor 2, with bpa-rules-semanticmodel.json.
+    Reports are checked by FAB Inspector, with bpa-rules-report.json.
+
+    Both tools are Windows programs. The versions in $tools are downloaded to _tools the first time.
+    To update one, change its version, address and hash together.
+    Every item is checked, even after one fails. The script fails at the end if any did.
+
+.PARAMETER src
+    Folders to look in, at any depth. A *.SemanticModel or *.Report folder also works. Default: src
+
+.EXAMPLE
+    .\scripts\bpa\bpa.ps1 -src @('.\src')
+#>
+[CmdletBinding()]
+param(
+    [string[]] $src = @([IO.Path]::Combine($PSScriptRoot, '..', '..', 'src'))
 )
 
-if ([System.Environment]::OSVersion.Platform -ne [System.PlatformID]::Win32NT) {
-    Write-Warning "BPA did not run because this script requires Windows. Tabular Editor and FAB Inspector use Windows executables."
-    return
-}
-  
-$currentFolder = (Split-Path $MyInvocation.MyCommand.Definition -Parent)
+$ErrorActionPreference = 'Stop'
 
-if ($src.Length -eq 0) {
-    
-    Write-Host "Please provide a valid path to the source files."
-
+if ($env:OS -ne 'Windows_NT') {
+    Write-Warning 'Nothing was checked: Tabular Editor and FAB Inspector only run on Windows.'
     return
 }
 
-#region: Tools download
-
-$toolsPath = "$currentFolder\_tools"
-
-$tools = @(
-    @{
-        "tool" = "TabularEditor";
-        "downloadUrl" = "https://github.com/TabularEditor/TabularEditor/releases/latest/download/TabularEditor.Portable.zip";
-        "rulesUrl" = "https://raw.githubusercontent.com/microsoft/Analysis-Services/master/BestPracticeRules/BPARules.json"
-    },
-    @{
-        "tool" = "FabInspector";
-        "downloadUrl" = "https://github.com/NatVanG/fab-inspector/releases/latest/download/win-x64-FabInspCLI.zip";
-        "rulesUrl" = "https://raw.githubusercontent.com/NatVanG/fab-inspector/refs/heads/main/Rules/Base-rules.json"
+# Fixed versions: a new release cannot change the result of a pull request by surprise.
+$tools = @{
+    TabularEditor = @{
+        Version = '2.29.0'
+        Program = 'TabularEditor.exe'
+        Url     = 'https://github.com/TabularEditor/TabularEditor/releases/download/2.29.0/TabularEditor.Portable.zip'
+        Sha256  = 'c0d3a7abda4572baaf3aeedf9cb342ce7ad4d9840e6438d6b13df02267d308a4'
     }
-)
-
-foreach ($tool in $tools) {
-
-    $toolName = $tool.tool
-    $downloadUrl = $tool.downloadUrl
-    $rulesUrl = $tool.rulesUrl
-
-    $destinationPath = "$toolsPath\$toolName"
-
-    if (!(Test-Path $destinationPath)) {
-
-        New-Item -ItemType Directory -Path $destinationPath -ErrorAction SilentlyContinue | Out-Null            
-
-        Write-Host "Downloading $toolName to $destinationPath"
-
-        $zipFile = "$destinationPath\$toolName.zip"
-
-        Invoke-WebRequest -Uri $downloadUrl -OutFile $zipFile
-
-        Expand-Archive -Path $zipFile -DestinationPath $destinationPath -Force     
-
-        Remove-Item $zipFile        
-
-        # Downloading default rules
-
-        Invoke-WebRequest -Uri $rulesUrl -OutFile "$destinationPath\defaultRules.json"
-    }    
-}
-
-#endregion
-
-#region Run tools
-
-$tabularEditorEXE = "$toolsPath\TabularEditor\TabularEditor.exe"
-$tabularEditorRulesPath = "$currentFolder\bpa-rules-semanticmodel.json"
-$fabInspectorEXE = "$toolsPath\fabInspector\win-x64\FabInspCLI\fab-inspector.exe"
-$fabInspectorRulesPath = "$currentFolder\bpa-rules-report.json"
-
-if (!(Test-Path $tabularEditorRulesPath)) {
-
-    Write-Host "Using default rules for Tabular Editor"
-    $tabularEditorRulesPath = "$toolsPath\TabularEditor\defaultRules.json"
-}
-
-if (!(Test-Path $fabInspectorRulesPath)) {
-    Write-Host "Using default rules for PBI Inspector"
-    $fabInspectorRulesPath = "$toolsPath\fabInspector\defaultRules.json"
-}
-
-foreach ($srcPath in $src) {
-    
-    if (!(Test-Path $srcPath)) {
-        Write-Host "Source path '$srcPath' does not exist."
-        continue
+    FabInspector  = @{
+        Version = '4.2.0'
+        Program = 'fab-inspector.exe'
+        Url     = 'https://github.com/NatVanG/fab-inspector/releases/download/v4.2.0/win-x64-FabInspCLI.zip'
+        Sha256  = '299c491c1c8aa6bf66d938b0aa24d3b1e07885c8d5300db1f2b59a6b51f981ee'
     }
+}
 
-    $itemsFolders = Get-ChildItem  -Path $srcPath -recurse -include ("*.pbidataset", "*.pbism", "*.pbir") | Sort-Object Name -Descending
+function Get-Tool([string] $Name) {
+    # Returns the path of the program, and downloads it if this version is not there yet.
+    $tool = $tools[$Name]
+    $Program = $tool.Program
+    $folder = Join-Path (Join-Path $PSScriptRoot '_tools') "$Name-$($tool.Version)"
+    $find = { Get-ChildItem $folder -Recurse -File -Filter $Program -ErrorAction SilentlyContinue | Select-Object -First 1 }
 
-    foreach ($itemFile in $itemsFolders) {
-        
-        # Semantic model
-        if ($itemFile.Extension -in @(".pbidataset", ".pbism")) {
-
-            $itemPath = "$($itemFile.Directory.FullName)\definition"
-
-            if (!(Test-Path $itemPath)) {
-                $itemPath = "$($itemFile.Directory.FullName)\model.bim"
-
-                if (!(Test-Path $itemPath)) {
-                    throw "Cannot find semantic model definition."
-                }
-            }
-
-            Write-Host "Running Tabular Editor BPA rules for: '$itemPath'"
-
-            $process = Start-Process -FilePath $tabularEditorEXE -ArgumentList """$itemPath"" -A ""$tabularEditorRulesPath"" -G" -NoNewWindow -Wait -PassThru    
-
-            if ($process.ExitCode -ne 0) {
-                throw "Error running rules for: '$itemPath'"
-            }                
+    $file = & $find
+    if (-not $file) {
+        Write-Host "Downloading $Name $($tool.Version)"
+        New-Item $folder -ItemType Directory -Force | Out-Null
+        $zip = Join-Path $folder 'download.zip'
+        Invoke-WebRequest $tool.Url -OutFile $zip -UseBasicParsing
+        if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $tool.Sha256) {
+            Remove-Item $zip
+            throw "The $Name download is not the expected file: its hash is different. $($tool.Url)"
         }
-        # Report
-        elseif ($itemFile.Extension -eq ".pbir") {
-
-            $itemPath = "$($itemFile.Directory.FullName)\definition"
-
-            if (!(Test-Path $itemPath)) {
-                Write-Warning "Cannot find report PBIR definition. If you are using PBIR-Legacy (report.json), please convert it to PBIR using Power BI Desktop."
-                continue
-            }
-
-            Write-Host "Running FAB Inspector BPA rules for: '$itemPath'"
-
-            $process = Start-Process -FilePath $fabInspectorEXE -ArgumentList "-fabricitem ""$itemPath"" -rules ""$fabInspectorRulesPath"" -formats ""GitHub""" -NoNewWindow -Wait -PassThru    
-
-            if ($process.ExitCode -ne 0) {
-                throw "Error running BPA rules for: '$itemPath'"
-            }    
-        }
-        else {
-            throw "Unsupported file type: $($itemFile.Extension)"
-        }        
+        Expand-Archive $zip $folder -Force
+        Remove-Item $zip
+        $file = & $find
     }
-
+    if (-not $file) { throw "$Program is not in the $Name download. Did its content change? $($tool.Url)" }
+    $file.FullName
 }
 
-#endregion
+function Test-Item([string] $Program, [string] $Arguments) {
+    # Tabular Editor is a window program: without -Wait, PowerShell would not wait for its result.
+    (Start-Process $Program $Arguments -NoNewWindow -Wait -PassThru).ExitCode -eq 0
+}
+
+$items = @(
+    foreach ($path in $src) {
+        if (-not (Test-Path $path)) { throw "Folder not found: $path" }
+        @(Get-Item $path) + @(Get-ChildItem $path -Recurse -Directory) |
+            Where-Object { $_.Name -match '\.(SemanticModel|Report)$' }
+    }
+) | Sort-Object FullName -Unique
+
+if (-not $items) {
+    Write-Warning "Nothing was checked: no semantic model or report in $($src -join ', ')."
+    return
+}
+
+$checked = 0
+$failed = @()
+foreach ($item in $items) {
+    $definition = Join-Path $item.FullName 'definition'
+    Write-Host "`nChecking $($item.Name)"
+
+    if ($item.Name -like '*.SemanticModel') {
+        # TMDL folder, or the older single file
+        if (-not (Test-Path $definition)) { $definition = Join-Path $item.FullName 'model.bim' }
+        if (-not (Test-Path $definition)) {
+            Write-Warning 'It has no definition folder and no model.bim.'
+            $failed += $item.Name
+            continue
+        }
+        $program = Get-Tool 'TabularEditor'
+        $rules = Join-Path $PSScriptRoot 'bpa-rules-semanticmodel.json'
+        $arguments = '"{0}" -A "{1}" -G' -f $definition, $rules
+    }
+    else {
+        if (-not (Test-Path $definition)) {
+            Write-Warning 'Skipped: this report is not in the PBIR format. Convert it in Power BI Desktop.'
+            continue
+        }
+        $program = Get-Tool 'FabInspector'
+        $rules = Join-Path $PSScriptRoot 'bpa-rules-report.json'
+        $arguments = '-fabricitem "{0}" -rules "{1}" -formats "GitHub"' -f $definition, $rules
+    }
+
+    $checked++
+    if (-not (Test-Item $program $arguments)) { $failed += $item.Name }
+}
+
+if ($failed) { throw "Best practice errors in: $($failed -join ', ')" }
+Write-Host "`nNo best practice errors in $checked item(s)."

@@ -9,42 +9,24 @@ A model without Tests.Run gives a warning. Set REQUIRE_TESTS=true to make it fai
 import json
 import os
 import re
-import subprocess
 from pathlib import Path
 from uuid import UUID
 
-from dotenv import load_dotenv
+from fab_client import item_id, local_models, power_bi, say, target_workspace
 
 MEASURES_PER_QUERY = 20
 MEASURE = re.compile(r"^\tmeasure\s+('(?:[^']|'')+'|[^\s=]+)\s*=", re.M)
 TESTS_RUN = re.compile(r"^function\s+'?Tests\.Run'?\s*=", re.M | re.I)
 
 
-def run_fab(*args: str):
-    result = subprocess.run(
-        ["fab", *args, "--output_format", "json"],
-        stdout=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        timeout=120,
-    )
-    if result.returncode:
-        print(result.stdout, flush=True)
-        result.check_returncode()
-    return json.loads(result.stdout)["result"]["data"][0]
-
-
 def run_dax(model_id: UUID, query: str):
     """Returns (rows, error). Raises when the request itself fails, e.g. no permission."""
-    response = run_fab(
-        "api", "-A", "powerbi", f"datasets/{model_id}/executeQueries",
-        "-X", "post", "-i", json.dumps({"queries": [{"query": query}]}),
-    )
-    body = response["text"]
-    if response["status_code"] == 400:  # The query was refused: DAX error
+    answer = power_bi(f"datasets/{model_id}/executeQueries", {"queries": [{"query": query}]})
+    status, body = answer["status_code"], answer["text"]
+    if status == 400:  # The query was refused: DAX error
         return None, json.dumps(body)
-    if response["status_code"] != 200:
-        raise RuntimeError(f"Query request failed: {json.dumps(response)}")
+    if status != 200:
+        raise RuntimeError(f"The query was not run: {json.dumps(answer)}")
     if "error" in body:
         return None, json.dumps(body["error"])
     result = body["results"][0]
@@ -86,9 +68,9 @@ def print_table(rows, columns):
     ]
     widths = [max(len(row[index]) for row in table) for index in range(len(columns))]
     for index, cells in enumerate(table):
-        print(" | ".join(cell.ljust(width) for cell, width in zip(cells, widths)), flush=True)
+        say(" | ".join(cell.ljust(width) for cell, width in zip(cells, widths)))
         if index == 0:
-            print("-+-".join("-" * width for width in widths), flush=True)
+            say("-+-".join("-" * width for width in widths))
 
 
 def check_tests_run(model_id: UUID):
@@ -101,50 +83,38 @@ def check_tests_run(model_id: UUID):
     return [f"Test failed: {json.dumps(row)}" for row in rows if row.get("[Passed]") is not True]
 
 
+def check_model(model, model_id: UUID, require_tests: bool):
+    """Both checks on one model. Returns the list of failures."""
+    measures = read_measures(model.definition)
+    failures = check_measures(model_id, measures)
+    say(f"Measures that evaluate: {len(measures) - len(failures)} of {len(measures)}")
+
+    files = model.definition.glob("*.tmdl")
+    if any(TESTS_RUN.search(file.read_text(encoding="utf-8-sig")) for file in files):
+        return failures + check_tests_run(model_id)
+    if require_tests:
+        return failures + ["The model has no Tests.Run function, and REQUIRE_TESTS is true"]
+    prefix = "::warning::" if os.getenv("GITHUB_ACTIONS") else "WARNING: "
+    say(f"{prefix}{model.name} has no Tests.Run function: its numbers were not tested. "
+        "Start from scripts/tests/functions.template.tmdl")
+    return failures
+
+
 def main():
-    root = Path(__file__).resolve().parents[1]
-    load_dotenv(root / ".env")
-
-    workspace_name = os.getenv("WORKSPACE_NAME")
-    if not workspace_name:
-        raise ValueError("Set WORKSPACE_NAME in the environment or root .env file")
+    workspace = target_workspace()
     require_tests = (os.getenv("REQUIRE_TESTS") or "").strip().lower() == "true"
-
-    print(f"Target workspace: {workspace_name}", flush=True)
-
-    models = sorted((root / "src").rglob("*.SemanticModel/.platform"))
-    if not models:
-        raise ValueError("No semantic models found in src")
+    models = local_models()
+    say(f"Workspace: {workspace}")
 
     failures = []
-    for platform_file in models:
-        platform = json.loads(platform_file.read_text(encoding="utf-8-sig"))
-        display_name = platform["metadata"]["displayName"]
-        definition = platform_file.parent / "definition"
-        print(f"\nTesting semantic model: {display_name}", flush=True)
-
-        model_id = UUID(
-            run_fab("get", f"/{workspace_name}.Workspace/{display_name}.SemanticModel", "-q", "id", "-f")
-        )
-
-        measures = read_measures(definition)
-        found = check_measures(model_id, measures)
-        print(f"Measures that evaluate: {len(measures) - len(found)} of {len(measures)}", flush=True)
-
-        if any(TESTS_RUN.search(file.read_text(encoding="utf-8-sig")) for file in definition.glob("*.tmdl")):
-            found += check_tests_run(model_id)
-        elif require_tests:
-            found.append("The model has no Tests.Run function, and REQUIRE_TESTS is true")
-        else:
-            prefix = "::warning::" if os.getenv("GITHUB_ACTIONS") else "WARNING: "
-            print(f"{prefix}{display_name} has no Tests.Run function: its numbers were not tested. "
-                  "Start from scripts/tests/functions.template.tmdl", flush=True)
-
-        failures += [f"{display_name}: {failure}" for failure in found]
+    for model in models:
+        say(f"\nTesting {model.name}")
+        model_id = item_id(f"/{workspace}.Workspace/{model.name}.SemanticModel")
+        failures += [f"{model.name}: {failure}" for failure in check_model(model, model_id, require_tests)]
 
     if failures:
         raise SystemExit("\nSemantic model tests failed:\n" + "\n".join(failures))
-    print("\nAll checks passed", flush=True)
+    say("\nAll checks passed")
 
 
 if __name__ == "__main__":

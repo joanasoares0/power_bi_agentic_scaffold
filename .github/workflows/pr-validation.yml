@@ -1,53 +1,118 @@
-# Validates pull requests to main that change src: BPA -> deploy and refresh -> tests.
-# Each job requires the previous one to succeed.
+# Decides whether a pull request to main can be merged:
 #
-# - Draft pull requests: nothing runs.
-# - Pull requests from forks: BPA only. GitHub does not give them the secrets needed to deploy.
-# - Manual run: BPA only, unless "deploy" is ticked.
+#   changes -> bpa -> deploy (publish, refresh, test) -> result
 #
-# It calls bpa.yml, deploy.yml and test-data.yml. If you delete one of them, delete its job here too
-# (and the "needs" that points to it): otherwise GitHub rejects this whole workflow.
+# To protect main, make "result" a required check, and only that one. The other jobs are skipped
+# when they are not needed, and GitHub counts a skipped check as passed, even if it was skipped because of a failure.
+#
+# What runs:
+#   Draft                                      nothing, until it is ready for review
+#   No change in src/, scripts/ or .github/    only "changes" and "result"
+#   No model or report in src/ yet             only "changes" and "result"
+#   From a fork, or from Dependabot            no deployment: GitHub does not give them the secrets
+#   Started by hand                            no deployment, unless "deploy" is ticked
+#
+# The deployment runs the code of the pull request with the credentials of the DEV environment.
+# If not everyone who can push should have that access, add required reviewers to the environment.
 name: PR validation
 
 on:
+  # No "paths" here: a required check of a workflow that did not start stays pending and blocks the merge
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches:
-      - main
-    paths:
-      - "src/**"
-
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
     inputs:
       deploy:
-        description: "Also deploy to the development workspace, refresh and test"
+        description: Also publish to the development workspace, refresh and test
         type: boolean
         default: false
 
 permissions:
   contents: read
 
-# The development workspace is shared: one run at a time, from the deployment to the end of the tests.
-# The others wait in line. Do not repeat this group in the called workflows: they would wait for this one forever.
-concurrency:
-  group: dev-workspace
-  cancel-in-progress: false
-  queue: max
-
 jobs:
+  changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      validate: ${{ steps.look.outputs.validate }}
+      deploy: ${{ steps.look.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2 # the merge commit and its parents, to compare with main
+
+      - id: look
+        name: See what there is to validate
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          HAS_SECRETS: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
+          ASKED_TO_DEPLOY: ${{ inputs.deploy }}
+        run: |
+          validate=true
+          deploy=true
+
+          if [ -z "$(git ls-files 'src/*.SemanticModel/*' 'src/*.Report/*')" ]; then
+            echo "::notice::There is no model or report in src/: nothing to validate"
+            validate=false
+          elif [ "$EVENT" = pull_request ] && git diff --quiet HEAD^1 HEAD -- src scripts .github; then
+            echo "::notice::Nothing changed in src/, scripts/ or .github/: nothing to validate"
+            validate=false
+          fi
+
+          if [ "$validate" = false ]; then
+            deploy=false
+          elif [ "$EVENT" = pull_request ] && [ "$HAS_SECRETS" != true ]; then
+            echo "::warning::Not deployed and not tested: this pull request has no access to the secrets"
+            deploy=false
+          elif [ "$EVENT" != pull_request ] && [ "$ASKED_TO_DEPLOY" != true ]; then
+            deploy=false
+          fi
+
+          echo "validate=$validate" >> "$GITHUB_OUTPUT"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
   bpa:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    needs: changes
+    if: needs.changes.outputs.validate == 'true'
     uses: ./.github/workflows/bpa.yml
 
   deploy:
-    needs: bpa
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.deploy) ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    needs: [changes, bpa]
+    if: needs.changes.outputs.deploy == 'true'
     uses: ./.github/workflows/deploy.yml
+    with:
+      test: true
     secrets: inherit
 
-  test:
-    needs: deploy
-    uses: ./.github/workflows/test-data.yml
-    secrets: inherit
+  # Always runs, and compares what should have happened with what did
+  result:
+    needs: [changes, bpa, deploy]
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Decide
+        shell: bash
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          VALIDATE: ${{ needs.changes.outputs.validate }}
+          DEPLOY: ${{ needs.changes.outputs.deploy }}
+          BPA_RESULT: ${{ needs.bpa.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+        run: |
+          failed=0
+          check() { # name, whether it was needed, result
+            echo "$1: needed=$2, result=$3"
+            if [ "$2" = true ] && [ "$3" != success ]; then
+              echo "::error::$1 was needed and ended as: $3"
+              failed=1
+            fi
+          }
+          check changes true "$CHANGES"
+          check bpa "$VALIDATE" "$BPA_RESULT"
+          check "deploy and test" "$DEPLOY" "$DEPLOY_RESULT"
+          exit $failed
