@@ -84,6 +84,7 @@ Colors come from the theme. A status color never decorates.
 ## 5. Build it
 
 - Start from [vega-starter.json](./references/vega-starter.json), and change one thing at a time.
+  - Replace `<KPI>`, the title, with the name of the KPI.
   - It needs the fields `Month`, `Month Order`, `Actual` and `Target`, and Deneb 2.0.
   - The total compares only the months with data. The target of an **open** month must already be the part up to today, or the status will be too low.
 - Deliver the **complete** specification. A fragment makes someone else find where it goes.

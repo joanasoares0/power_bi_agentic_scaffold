@@ -7,7 +7,7 @@ description: Ready templates for what native Power BI visuals cannot draw. HTML 
 
 Copy a template, connect it to the measures of the project, test it with bad data. Do not start from an empty page.
 
-> `[Invoiced Revenue]`, `dim_store[Store]` and the other names are **examples**. Use only fields that exist.
+> In the HTML and SVG templates, replace every name in `<...>` listed at the top, such as `[<Actual>]`, with a field that exists. HTML tags, such as `<div>`, stay. The Deneb templates use general names (`Actual`, `Target`): rename the fields in the visual to match.
 
 ## 1. Do you need one?
 

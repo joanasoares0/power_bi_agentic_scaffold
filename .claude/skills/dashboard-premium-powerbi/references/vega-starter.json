@@ -62,7 +62,7 @@
       "marks": [
         {
           "type": "text", "name": "title",
-          "encode": { "update": { "text": { "value": "Invoiced Revenue" }, "y": { "signal": "margin" }, "baseline": { "value": "top" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 13 }, "fill": { "signal": "inkSoft" }, "limit": { "signal": "leftWidth" } } }
+          "encode": { "update": { "text": { "value": "<KPI>" }, "y": { "signal": "margin" }, "baseline": { "value": "top" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 13 }, "fill": { "signal": "inkSoft" }, "limit": { "signal": "leftWidth" } } }
         },
         {
           "type": "text", "name": "value",
