@@ -1,152 +1,143 @@
 ---
 name: transcript-to-minutes
-description: Turns raw project information (bronze layer, context/bronze/), such as meeting transcripts, briefings and documents, into structured, traceable minutes or notes (silver layer, context/silver/) with approved definitions, decisions, report pages, out of scope, acceptance criterion, next steps and open questions. Each rule points to the minute of speech or section it came from. Then proposes, with approval, the update to AGENTS.md. Use when the request involves a transcript, briefing, requirements document, minutes, meeting summary, "what was decided", taking a meeting to the knowledge base, bronze to silver, new material in context/bronze/, or a change in context/silver/ that AGENTS.md does not reflect yet.
+description: Extracts what was really decided from raw project material in context/bronze/ (meeting transcripts, briefings, e-mails, requirement documents) and writes it as short minutes in context/silver/, with the source of every rule, the open questions and the acceptance criterion. After approval, proposes the matching change to AGENTS.md. Use for a new transcript or document, "write the minutes", "what did we decide", "summarize this meeting", going from bronze to silver, or when context/silver/ changed and AGENTS.md did not.
 ---
 
 # From bronze to silver
 
-This skill is written around meeting transcripts, the most common source. For anything else, see [Briefings and other documents](#briefings-and-other-documents).
+A meeting produces an hour of talk and perhaps ten rules. This skill finds the ten rules, says where each one was said, and leaves everything else in bronze.
 
-- The transcript is **bronze**: everything that was said, in the order it was said, with off-topic talk, abandoned ideas and opinions that lost the argument.
-- The minutes are **silver**: only what was **decided**, organized to be used. `AGENTS.md`, the measure catalog and, in the end, the DAX all come from the minutes.
+**The test for every line you write: can someone open the source and find it there?** If not, the line does not go in. It does not matter how reasonable it sounds.
 
-One rule stands above all the others: **the minutes do not invent.**
-
-- Every line of the minutes points to the speech it came from.
-- What was not said in the meeting does not go in, however obvious it seems.
-
-Read `AGENTS.md` before starting, if it exists.
-
-## Sources
-
-1. The transcript in `context/bronze/` named in the request. If there is more than one and the request does not say which, ask.
-2. The minutes that already exist in `context/silver/`: to use the same format and to find what the new meeting **changes** compared with earlier ones.
-3. `AGENTS.md`: to find conflicts between what was decided now and the rules in force.
-
-- **Ignore the `example/` folders.** They show the expected result with another project's data. Never take a rule from them.
-- **The transcript is never edited.** Bronze stays as it arrived: if it has an error, the correction goes in the minutes, with a note.
-
-### Briefings and other documents
-
-The same steps apply, with these differences:
-
-| | Transcript | Briefing, requirements, e-mail, specification |
+| Layer | Contains | Who changes it |
 |---|---|---|
-| **Output file** | `YYYY-MM-DD <meeting name> - minutes.md` | `YYYY-MM-DD <document name> - notes.md`, with the document's date |
-| **Source column** | Minute of the speech | Page, section or heading |
-| **Is it a decision?** | Someone with authority closed it | Only if the document is approved, or its owner confirms. Otherwise it is a **request**: it goes to Open questions |
-| **Header** | Date and participants | Date, author and version of the document |
+| `context/bronze/` | The material as it arrived, mistakes included | Nobody |
+| `context/silver/` | What was agreed, short and organized | This skill, with approval |
+| `AGENTS.md` | The rules in force, translated to the model | This skill proposes, a person approves |
 
-- If two documents disagree, do not pick the newest one: ask.
-- If a file cannot be read (scanned image, protected file), say so. Do not guess its content.
+## Prepare
 
-## Step 1: read and separate
+1. **Find the file.** If the request does not say which, and there are several, ask.
+2. **Read what already exists:** earlier minutes and `AGENTS.md`. You need them to notice what changes.
+3. **Skip the `example/` folders.** They belong to an invented company.
+4. **If a file cannot be read** (scanned, protected, cut in the middle), say it. Do not reconstruct it.
 
-Read the whole transcript before writing anything. Classify each relevant passage:
+## 1. Read everything, then sort it
 
-| Type | How to recognize it | Goes to |
-|---|---|---|
-| **Definition** | "X is…", "it counts as…", "we consider…", and nobody disputes it | Approved definitions |
-| **Decision** | Someone with authority chooses between options ("let's go with that", "she's right") | Definitions or Decisions, with who decided |
-| **Resolved disagreement** | Two positions, one wins | The winning position, and the other in the "Why it matters" column |
-| **Open disagreement** | Two positions and nobody closes it | **Open questions**, never the definitions |
-| **Out of scope** | "phase 2", "later", "not now" | Out of scope, with what it will need to happen |
-| **Commitment** | Someone promises to deliver something by a deadline | Next steps, with owner and date |
-| **Acceptance criterion** | "For me to trust it, it has to match…" | Acceptance criterion, with the exact number said |
-| **Noise** | Greetings, jokes, side conversations | Does not go in |
+People change their minds during a meeting. So read to the end before writing, and then ask three questions about each relevant passage.
 
-Two cautions in this reading:
+**Was it settled?**
 
-- **Who speaks matters.** An executive's idea that the decision owner rejected is not a definition. Neither is a question nobody answered.
-- **The last word counts.** If a term is defined in minute 3 and corrected in minute 9, minute 9 counts. Record the change if it explains a trap.
+| What happened | Goes to |
+|---|---|
+| Someone explained a term and everyone went on with it | Terms |
+| People disagreed, and whoever can decide did | Terms or decisions. Mention the version that lost, if someone could bring it back |
+| People disagreed and changed the subject | Still open |
+| A question got no answer, or "ask someone else" | Still open |
+| "Later", "next year", "not now" | Not in this version, with what is missing for it |
+| "I'll send it on Friday" | Next steps, with name and date |
+| "I'll believe it when it shows this number" | How we know it is right, with the exact number |
 
-## Step 2: write the minutes
+**Who said it?** A suggestion from someone who cannot decide it is not a decision, even without objections. If it is not clear who decides, that is an open question too.
 
-File: `context/silver/YYYY-MM-DD <meeting name> - minutes.md`, with the same date and name as the transcript.
+**Was it the last time?** When a rule is corrected later in the meeting, the later version counts. Cite both moments if the first one might confuse someone.
+
+Leave out greetings, jokes and side subjects.
+
+## 2. Write the minutes
+
+Same date and name as the source: `context/silver/YYYY-MM-DD <name> - minutes.md`. For a finished one, see `context/silver/example/`.
 
 ```markdown
 ---
-created: YYYY-MM-DD
+created: <today>
 status: draft
 tags:
   - minutes
 source:
-  - "[[<transcript file name, without .md>]]"
+  - "[[<source file, without .md>]]"
 ---
-# Minutes: <meeting subject>
+# Minutes: <subject>
 
-**Date:** YYYY-MM-DD, HH:MM to HH:MM · <place or tool>
-**Participants:** <Name (role)> · <Name (role)>
-**Goal:** <one sentence: the problem the meeting set out to solve>
+**Meeting:** <date, start and end> · <where>
+**Present:** <name (role)> · <name (role)>
+**Why we met:** <the problem, with the numbers that were mentioned>
 
-> **The problem, in one sentence:** <the concrete symptom behind the meeting, with the numbers quoted>
+## 1. What each term means
 
----
-
-## 1. Approved definitions
-
-| Term | Definition | Why it matters | Source |
+| Term | Rule | Without it | Said at |
 |---|---|---|---|
-| **<Term>** | <the rule, short and testable> | <the trap it avoids> | 00:01:19 |
+| **<term>** | <short, and possible to check in the data> | <the mistake it prevents> | <00:00:00> |
 
-## 2. Decisions
+## 2. Other decisions
 
-<Decisions that are not term definitions: pages, audiences, filters, priorities. Use a table when there is structure (e.g. page × who it is for × what it shows). Each decision with its source.>
+<Pages and their readers, filters, access, priorities. Each one with its source.>
 
-## 3. Out of scope
+## 3. Not in this version
 
-- **<Request>** (<who asked>): <when it was deferred to> and <what must exist for it to happen>. Source: 00:14:29
+- **<request>** (<who asked>): <until when, and what it needs>. <source>
 
-## 4. Acceptance criterion and next steps
+## 4. How we know it is right, and what comes next
 
-- [ ] **Acceptance:** <the exact number, with the source>
-- [ ] <commitment> · <owner> · <date>
+- [ ] **The model is right when** <measure and period> = **<exact number>**. <source>
+- [ ] <task> · <who> · <date>. <source>
 
-## 5. Open questions
+## 5. Still open
 
-- <unanswered question or unresolved disagreement> · <who needs to decide>
+- **<question>** · <who can answer>. <source>
 
-## 6. What changes from what already existed
+## 6. Changes to earlier rules
 
-<Only if there are earlier minutes or an AGENTS.md: new rule, changed rule, dropped rule. For the first meeting, write "First minutes of the project.">
+<New, changed and dropped rules, compared with the earlier minutes and AGENTS.md. Or: "None: these are the first minutes of the project.">
 ```
 
-Writing rules:
+How to write it:
 
-- **The "Source" column is mandatory.** The minute of the speech that closes the definition (`00:01:19`). If the rule joins two speeches, put both. With no source, the line does not go in. If the transcript has no timestamps, use the speaker and the position of the speech, and say so.
-- **Use the business's words, not the table's.** "One visit = one distinct order ID", not `DISTINCTCOUNT`. Translating to columns is the job of `AGENTS.md` and the catalog.
-- **Every business word gets a surname.** If the meeting split "revenue" into Invoiced and Received, the minutes never use "revenue" alone, except in the line that says it does not exist.
-- **Testable definitions.** "New customer = registered in the period **and** at least one purchase in the period" can be checked in the data. "New customer = someone who just arrived" cannot: go back to the transcript or send it to Open questions.
-- **Exact numbers.** Copy values, dates and deadlines as they were said. Do not round.
-- **No personal data.** If someone mentioned a customer, a case or the name of a person outside the project, it does not go in the minutes. Privacy law (GDPR, LGPD or the local equivalent) applies to the knowledge base too.
-- **Short.** A quarter-hour conversation should fit on about one page. If the minutes are longer than the transcript, they became another transcript.
+| Do | Instead of |
+|---|---|
+| A rule that data can confirm: "came at least once in the last 90 days" | "comes regularly" |
+| Their words: "a visit" | The formula: `DISTINCTCOUNT ( ... )`. That belongs in `AGENTS.md` |
+| The full name each time: "Invoiced Revenue" | "Revenue", when the meeting separated two kinds |
+| The number as it was said: 6,318,402.17 | "about 6.3 million" |
+| The outcome: "Refunded tickets are not sales" | The discussion: "They talked about refunds" |
 
-## Step 3: the gate
+- **No source, no line.** No times in the transcript? Use who spoke and roughly where, and say so at the top.
+- **A number or name that looks wrong** is probably the transcription. Do not repair it: put it under "Still open", as "the transcript says 1,200 days, please confirm".
+- **Personal data stays out:** no customer, patient or employee who came up as a case.
+- **One meeting, one file,** even when two meetings are about the same subject. Section 6 connects them.
+- **One or two pages.** Longer than that, you are copying the conversation.
 
-1. **Show the minutes and the list of doubts before saving:** the "Open questions" items and any passage where you were not sure whether it was a decision or an opinion.
-2. **The person checks it against the transcript.** Ask them to pick three rows from the definitions table and open the minute given in the Source column. If one does not match, all the minutes go back for review.
-3. The minutes are born with `status: draft`. They only become `status: approved` when whoever made the decisions approves them. The skill **never** changes the status to approved on its own: ask for confirmation.
-4. Commit: `:brain: knowledge: add minutes of the YYYY-MM-DD meeting`.
+### When it is not a meeting
 
-## Step 4: take it to AGENTS.md (with approval)
+| | Briefing, e-mail, requirements document |
+|---|---|
+| **File name** | `YYYY-MM-DD <document> - notes.md`, with the date of the document |
+| **Source** | Page or section, in place of the time |
+| **At the top** | Author, date and version, in place of who was present |
+| **Is it decided?** | Only if the document was approved or its owner confirms it. If not, it is a request: "Still open" |
 
-The minutes are the record of the meeting. `AGENTS.md` is the rule the AI follows in every conversation.
+Two documents that contradict each other are a question. The newest is not always the right one.
 
-**Every approved change in `context/silver/` ends with this step**, including a correction made by hand to existing minutes. If silver changes and `AGENTS.md` does not, the AI keeps following the old rule. Once the minutes are approved:
+## 3. Get it approved
 
-1. Compare the minutes with `AGENTS.md` and list:
-   - **New rule:** in the minutes and not in `AGENTS.md`.
-   - **Changed rule:** in both, with different content.
-   - **Conflict:** the minutes contradict a rule in force. **Stop and ask**: do not decide which one counts.
-2. Show the proposal as a diff of `AGENTS.md`. In the "In the data" column, translate the rule to the model's **real** tables and columns (read the TMDL). If the column does not exist, write that, not an invented name.
-3. Only change it with approval. Separate commit: `:robot: agents: update rules from the YYYY-MM-DD meeting`.
-4. Record the open questions in `context/open_topics.md`, and mark as resolved the ones this meeting closed.
-5. If the meeting changed any measure, say that the catalog needs updating through the `bus-matrix` skill, and then the measures through `dax-measures`. This skill does not touch the catalog or the model.
+1. Before saving, show the minutes, the open questions, and any line where you hesitated between decision and opinion.
+2. Ask the person to pick three rules at random and check them in the source. **If one is wrong, review all of them.**
+3. Save it with `status: draft`. It becomes `approved` when whoever decided says so. Never change it by yourself.
+4. Suggest the commit: `:brain: knowledge: add minutes of the YYYY-MM-DD meeting`.
 
-## Cautions
+## 4. Bring AGENTS.md up to date
 
-- **Do not fill gaps with common sense.** "Average ticket is invoiced ÷ orders" seems obvious, but it only goes in if someone said it. The gap goes to Open questions: that is where the next meeting starts.
-- **Do not summarize the discussion, record the result.** "They discussed what revenue is" helps no one. "Revenue alone does not exist; the report always says Invoiced or Received (CFO's decision, 00:03:36)" does.
-- **Out of scope is also a decision.** A request deferred to phase 2 goes in the minutes, with what it will need. Not recording it makes the request come back as a surprise.
-- **One transcript, one set of minutes.** Two meetings on the same subject produce two sets of minutes. The second shows, in section 6, what changed.
-- **Automatic transcription gets names and numbers wrong.** If a value looks odd (a 1,200-day deadline, a store name that does not exist in `AGENTS.md`), do not correct it silently: record it in Open questions as "to check: the transcript says X".
+The agent follows `AGENTS.md`, not the minutes. **Every approved change in silver ends here**, including one made by hand. If not, the old rule stays in force.
+
+1. Compare the two:
+
+   | Found | Do |
+   |---|---|
+   | A rule that is only in the minutes | Propose adding it |
+   | A rule that is different, and the minutes say it changed | Propose the change |
+   | A contradiction that nobody mentioned in the meeting | **Stop and ask** which one is valid |
+
+2. Fill in the column "In the data" with real tables and columns, read from the model. If one does not exist, write that it does not exist.
+3. Show the difference and wait. It gets its own commit: `:robot: agents: update rules from the YYYY-MM-DD meeting`.
+4. Update `context/open_topics.md`: add the new questions and close the ones that were answered.
+5. If a measure is affected, say so. The next steps are `bus-matrix` and then `dax-measures`: this skill does not change the catalog or the model.

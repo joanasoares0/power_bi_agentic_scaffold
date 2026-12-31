@@ -15,7 +15,18 @@ The team's rules for proving and publishing work. The technical how-to is in Mic
 
 ## Performance
 
-- Measure before and after, and prove that the results are identical. A faster measure with different numbers is a regression.
+- Measure before and after, and prove that the results are identical. A faster measure with different numbers is a regression. How: `dax-performance`.
+
+## Refreshing
+
+`scripts/refresh.py` does a full refresh. For anything else, use the [enhanced refresh API](https://learn.microsoft.com/power-bi/connect-data/asynchronous-refresh), which needs Premium, Premium Per User, Embedded or Fabric capacity.
+
+- **Ask before starting or cancelling** a refresh on a shared model.
+- One refresh at a time per model.
+- `dataOnly` does not recalculate: follow it with `calculate`, or calculated tables and columns are left empty.
+- `partialBatch` saves in parts: if it fails halfway, the model stays incomplete. It also needs `applyRefreshPolicy: false`. By default, keep `transactional`.
+- **"Completed" does not mean new data.** Compare the last date in the model with the one in the source.
+- Failed after publishing? First check the credentials and the connection, then columns that changed at the source.
 
 ## Publishing
 

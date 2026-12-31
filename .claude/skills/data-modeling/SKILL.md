@@ -1,129 +1,94 @@
 ---
 name: data-modeling
-description: Designs, reviews and fixes a Power BI semantic model (star schema) by editing the TMDL files of a PBIP project, with or without MCP. Use when the request involves fact and dimension tables, grain, data types, Power Query for the tables, relationships, ID columns, storage mode, row-level security, naming, auto date/time or "clean up the model". To create the calendar table, use the calendar-table skill.
+description: Builds, reviews and repairs the star schema of a Power BI semantic model by changing its TMDL files, with or without MCP. Covers fact and dimension tables, grain, Power Query and data types, relationships, keys, hierarchies, storage mode, row-level security, naming and removing auto date/time. Use to design a model, add a table or relationship, fix wrong or repeated totals caused by the model, or clean up an existing one. For the date table use calendar-table, and for measures use dax-measures.
 ---
 
 # Data modeling
 
-Leave the semantic model as a clean **star schema**, following modeling best practices and the rules in `AGENTS.md`.
+Most wrong numbers are model problems that somebody tried to solve in DAX. Get the tables, their grain and their relationships right, and the measures stay short.
 
-- Read `AGENTS.md` before starting: the business definitions decide the model (e.g. a target that only exists by month × store).
+The target is a star: facts in the middle, dimensions around them, filters going one way.
 
-> Table and column names in this skill (`fact_sales`, `dim_store`...) are **examples**. Always replace them with the real names from the project.
+> `fact_sales`, `dim_store` and the other names are **examples**. Use the project's.
 
-## References
-
-| File | When to read |
+| Also read | When |
 |---|---|
-| [modeling-standards](./references/modeling-standards.md) | New model or subject area, storage mode, security, naming, sources, or a full review |
-| [changing-a-model](./references/changing-a-model.md) | **Before changing an existing model**: way of working, impact, TMDL and PBIP rules |
+| [modeling-standards](./references/modeling-standards.md) | New model, storage mode, security, naming, or a full review |
+| [changing-a-model](./references/changing-a-model.md) | **Always, before changing a model that exists** |
+| [security-patterns](./references/security-patterns.md) | Each person sees only part of the data |
+| [advanced-features](./references/advanced-features.md) | Incremental refresh, Direct Lake, calculation groups, DAX functions |
 
-## Before editing
+## Before you start
 
-1. **Without MCP, Power BI Desktop must be closed.** If Desktop is open, it overwrites your edits on save. Ask the person to close it and confirm. If `CONVENTIONS.md` allows working with it open, follow [changing-a-model](./references/changing-a-model.md).
-2. **Work on a branch** (e.g. `model`), never directly on `main`.
-3. **Never assume names.** Know the real model before proposing anything:
-   - With MCP: `ListConnections` → `ListLocalInstances` → `Connect`, then list tables, relationships and measures.
-   - With files, read **all** the files in `*.SemanticModel/definition/`: `model.tmdl`, `relationships.tmdl` and `tables/*.tmdl`.
-4. **Check decisions K1 (Fabric IQ) and K3 (table names)** in `CONVENTIONS.md`. If they are still open, ask before creating or naming tables. The examples here use prefixes (`fact_`, `dim_`).
-5. If any business information is missing, **ask**. Do not invent rules.
-6. **New model or new subject area:** agree on the design before building. Collect the purpose, the grain, the priority metrics, the sources, the security and the storage mode.
-   - Inspect the source with read-only queries: types, unique keys, blanks, date range, rows with no match. A sample does not prove that a key is unique.
-   - Reuse existing dimensions.
+1. **Read the rules:** `AGENTS.md`, and decisions K1 (Fabric IQ) and K3 (table names) in `CONVENTIONS.md`. Still open? Ask before naming a table.
+2. **Read the whole model.** All the TMDL files, or its lists through MCP. Never propose something based on a name you suppose exists.
+3. **Know who else is writing.** Without MCP, Desktop must be closed: when it saves, your edits are gone. If the team works with it open, `changing-a-model` says how.
+4. **Work on a branch.**
+5. **Renaming or deleting?** `impact-analysis` first.
+6. **New subject?** Agree on the questions to answer, the sources, the grain, the security and the storage mode before the first table. Look at the source with read-only queries, and reuse the dimensions the model already has.
 
-## Step 1: classify the tables and declare the grain
+A business question with no answer stops the work on that part. Ask it.
 
-Example:
+## 1. Say what one row is
 
-| Table | Type | Grain (1 row =) |
+For each table, complete the sentence "one row is one ...". If you need an "or", it is two tables.
+
+| Table | Role | One row is |
 |---|---|---|
-| `fact_sales` | Fact | 1 line item within an order |
-| `fact_target` | Fact | 1 month × store (`Month` is always day 1) |
-| `dim_customer` | Dimension | 1 customer |
-| `dim_store` | Dimension | 1 store |
-| `dim_salesperson` | Dimension | 1 salesperson |
-| `dim_contract` | Dimension | 1 contract / commercial condition |
-| `dim_product` | Dimension | 1 product or fee |
-| `Calendar` | Dimension | 1 day (created by the `calendar-table` skill) |
-| `holidays` | Support | Not loaded: it only feeds the calendar |
+| `fact_sales` | Fact | 1 item of an order |
+| `fact_target` | Fact | 1 month × store |
+| `dim_store`, `dim_product`, `dim_customer` | Dimension | 1 store, product, customer |
+| `Calendar` | Dimension | 1 day (`calendar-table` creates it) |
 
-- Facts with different grains are never mixed in a single table.
-- The comparison between facts (e.g. `fact_sales` and `fact_target`) happens in a measure, at the coarser grain (the target's).
+- **Facts:** events and amounts, many rows. **Dimensions:** what people filter and group by.
+- **Two grains never share a table.** A target in the sales table would be repeated in every row. They meet in a measure, at the level that both have.
+- **A list that only feeds another query** (holidays, mappings) is not loaded as a table.
 
-## Step 2: Power Query and data types
+## 2. Power Query: load clean columns
 
-Check the `partition ... = m` of each table.
+Open the `partition` of each table and look for these. Most give no error, only wrong numbers.
 
-| Check | Rule |
+| Symptom | Cause | Fix |
+|---|---|---|
+| Values moved to the next column, only in some rows | A comma inside quotes was read as a separator | `QuoteStyle = QuoteStyle.Csv` in `Csv.Document` |
+| 25,90 became 2590, or an error | The file and the computer write decimals differently | Give the culture of **the file** as third argument: `Table.TransformColumnTypes ( ..., ..., "pt-PT" )` |
+| Totals differ by a few cents | Money stored as `Double` | `Currency.Type` in M, `decimal` in TMDL |
+| Visuals by date are almost empty | The date column also has the time | A second column with only the date: `each DateTime.Date ( [Ordered At] )`. If it can be empty, `if [Ordered At] = null then null else ...` |
+| Dates are numbers such as 20260131 | Exported as text or integer | `Date.FromText ( Text.From ( [Registered] ), [Format = "yyyyMMdd"] )` |
+| `Active`, `active ` and `ACTIVE` in one slicer | Nobody cleaned the source | `Text.Trim` and one spelling, or a mapping table |
+| It only refreshes on one computer | The path of a personal folder in the query | A parameter, such as `DataFolder` |
+| Codes lost their first zeros | A code was read as a number | Keep it as text. Use whole numbers only for real numbers |
+| Slow refresh from a database | A step stopped the query from being translated to SQL (query folding) | Filter and choose columns **first**. In Desktop, check "View data source query" on the last step |
+
+A new column needs its pair in TMDL, with the same name in `sourceColumn`.
+
+## 3. Remove auto date/time
+
+With this option on, Desktop hides a small date table behind every date column. They make the file bigger and compete with the real calendar.
+
+| Where | Delete |
 |---|---|
-| **CSV reading** | `QuoteStyle.Csv`. With `QuoteStyle.None`, a value such as `"25,9"` is cut at the comma and the following columns shift |
-| **Decimal separator** | Convert the type with the culture of the source file, e.g. for a decimal comma: `Table.TransformColumnTypes(Table, {{"Amount", Currency.Type}}, "pt-PT")` |
-| **Monetary value** | Fixed Decimal: `Currency.Type` in M, `dataType: decimal` in TMDL. Never Int64 or Double |
-| **Date/Time in the fact** | Create a date-only column to relate to the calendar: e.g. `Order Date` and `Delivery Date` (`type date`). Dates of events that have not happened yet may be blank |
-| **Date in YYYYMMDD format** | When it arrives as a number, convert it: `Date.FromText(Text.From([Registration Date]), [Format = "yyyyMMdd"])` |
-| **Keys** | Int64 when the ID is a number. Text IDs (`AB1000001`) stay text: do not invent a new key |
-| **Dirty status and categories** | Clean spaces and variants at the source or in Power Query (`Text.Trim`, a mapping table): `Active`, `active ` and `ACTIVE` are one value |
-| **File path** | A hard-coded path breaks on someone else's machine. Recommend a parameter such as `DataFolder` |
+| `tables/` | The files `LocalDateTable_*` and `DateTableTemplate_*` |
+| `model.tmdl` | Their `ref table` lines. Then set `__PBI_TimeIntelligenceEnabled` to `0` |
+| `relationships.tmdl` | Each relationship that points to a `LocalDateTable_*` |
+| Each date column | Its `variation` block, complete |
 
-Example of date-only columns in the fact (M):
+Ask the person to also turn it off in Desktop (**Options → Current File → Data Load**), or the tables come back. A visual that used the automatic hierarchy needs a column of the Calendar instead: find them before deleting.
 
-```powerquery
-#"Order Date" = Table.AddColumn(#"Types", "Order Date", each DateTime.Date([#"Order Date/Time"]), type date),
-#"Delivery Date" = Table.AddColumn(#"Order Date", "Delivery Date", each if [#"Delivery Date/Time"] = null then null else DateTime.Date([#"Delivery Date/Time"]), type nullable date)
-```
-
-- Every new column in M needs a TMDL column with the **same name** in `sourceColumn`.
-
-## Step 3: turn off auto date/time
-
-Desktop creates a hidden `LocalDateTable_*` for each date column. They weigh on the model and compete with the calendar. To remove them through the files:
-
-1. Delete the files `tables/LocalDateTable_*.tmdl` and `tables/DateTableTemplate_*.tmdl`.
-2. In `model.tmdl`, delete the lines `ref table LocalDateTable_...` and `ref table DateTableTemplate_...`, and change `annotation __PBI_TimeIntelligenceEnabled = 1` to `0`.
-3. In `relationships.tmdl`, delete every relationship with `LocalDateTable_` (they have `joinOnDateBehavior: datePartOnly`).
-4. In each date column, delete the whole `variation Variation` block (the lines `isDefault`, `relationship:` and `defaultHierarchy:`).
-
-- Tell the person to turn it off in Desktop too: **File → Options → Current File → Data Load → Auto date/time**.
-
-## Step 4: relationships
-
-Example of the expected model:
+## 4. Connect the tables
 
 ```mermaid
 flowchart LR
-    CAL[Calendar] -->|Order Date, active| F[fact_sales]
-    CAL -.->|Delivery Date, inactive| F
-    CUS[dim_customer] --> F
-    STO[dim_store] --> F
-    SAL[dim_salesperson] --> F
-    CON[dim_contract] --> F
-    PRO[dim_product] --> F
-    CAL -->|Month| TGT[fact_target]
-    STO --> TGT
+    Calendar -->|Order Date| fact_sales
+    Calendar -.->|Delivery Date, inactive| fact_sales
+    dim_store --> fact_sales
+    dim_product --> fact_sales
+    dim_customer --> fact_sales
+    Calendar -->|Month| fact_target
+    dim_store --> fact_target
 ```
 
-| From (many side) | To (one side) | Note |
-|---|---|---|
-| `fact_sales[Customer ID]` | `dim_customer[Customer ID]` | |
-| `fact_sales[Store ID]` | `dim_store[Store ID]` | The store is **where the sale happened** |
-| `fact_sales[Salesperson ID]` | `dim_salesperson[Salesperson ID]` | |
-| `fact_sales[Contract ID]` | `dim_contract[Contract ID]` | |
-| `fact_sales[Product ID]` | `dim_product[Product ID]` | |
-| `fact_sales[Order Date]` | `Calendar[Date]` | Active |
-| `fact_sales[Delivery Date]` | `Calendar[Date]` | **Inactive**: only with `USERELATIONSHIP` |
-| `fact_target[Store ID]` | `dim_store[Store ID]` | |
-| `fact_target[Month]` | `Calendar[Date]` | The target answers by month and year, never by day |
-
-Rules:
-
-- Always **many-to-one**, with a **single-direction** filter (dimension → fact). No bidirectional filtering as a default solution.
-- **Never** create a second path to the same dimension. Example: relating `dim_salesperson[Store ID]` (home store) to `dim_store` would show revenue by where the salesperson is assigned, not by where the sale happened, and inflate the stores where floating staff are assigned.
-- **Never** relate a Date/Time column to the calendar: only midnight would match and the visual comes out blank.
-- No relationships between dimensions (snowflake) and no many-to-many.
-- Before creating a relationship, **prove** that the key on the "one" side is unique and not blank, and that both columns have the same type.
-- For secondary dates, follow `CONVENTIONS.md`: an inactive relationship (shown here) or a second date dimension.
-
-TMDL syntax in `relationships.tmdl` (the name only needs to be unique):
+**The rule:** one dimension row to many fact rows, filtering from the dimension to the fact. In TMDL, `fromColumn` is the fact:
 
 ```tmdl
 relationship fact_sales_dim_store
@@ -136,48 +101,60 @@ relationship fact_sales_Calendar_Delivery
 	toColumn: Calendar.Date
 ```
 
-- `fromColumn` is always the many side (the fact).
-- Names with spaces or special characters go in single quotes.
+**Before creating one, prove it** with queries on all the rows, not on a sample:
 
-## Step 5: column properties
+- the key is unique and never blank on the dimension side;
+- both columns have the same type;
+- how many fact rows have no match. They will appear under a blank name.
 
-| Column | Rule |
+**What not to do, and why:**
+
+| Temptation | What happens |
 |---|---|
-| IDs, year, month, day number | `summarizeBy: none`. An ID is never summed |
-| IDs in the fact | `isHidden`: people filter through the dimension |
-| Original Date/Time columns | Can be hidden once the date-only columns exist |
-| Monetary columns (`Amount`) | `dataType: decimal`, a currency `formatString` (e.g. `#,0.00`), `summarizeBy: none` (revenue is a measure, not an automatic sum) |
-| Quantity columns | `summarizeBy: none`, for the same reason |
-| Geography or other nested attributes | Create a hierarchy (e.g. **City → District**) when the same name exists under different parents ("Downtown" in several cities) |
-| Text columns with a natural order | `sortByColumn` pointing to the matching numeric column |
+| Filter in both directions "so that the slicer shows less" | Ambiguous paths and slower queries. If one measure needs it, use `CROSSFILTER` inside that measure |
+| Connect two dimensions, e.g. the salesperson's store to `dim_store` | A second road to the store. Sales may appear where the person is assigned, not where they happened |
+| Many-to-many, because the key repeats | The duplicate is the problem. Fix it at the source, or agree on a bridge table |
+| Connect a column with date **and** time | Only midnight finds its day |
+| Two active relationships to the same Calendar | Not possible. Secondary dates follow `CONVENTIONS.md`: inactive, or a second date table |
 
-- Do not create measures in this skill. Measures are the next step, after the model is approved.
+## 5. Finish the columns
 
-## TMDL editing rules
+Whoever builds a report should only see columns that make sense in it.
 
-- Indent with **tabs**, never spaces. One extra level for each property inside the object.
-- A new object does not need a `lineageTag`: Desktop creates it on open. Never change or copy existing ones.
-- If `model.tmdl` lists `ref table`, add the new table and remove the deleted one.
-- Do not touch `.pbi/cache.abf`, `localSettings.json` or report files. **Exception:** see "Incompatible type change" below.
-- **Incompatible type change** (text or number → date, e.g. a registration date from Int64 to date):
-  - `cache.abf` still holds the old data and Desktop will not open the PBIP (`Datatype conversion failed ... Value: '20200116'`).
-  - With Desktop **closed** and the person's confirmation, rename `.pbi/cache.abf` to `cache.abf.bak`.
-  - The model opens empty: ask the person to click **Refresh**.
-  - After checking the number, the `.bak` can be deleted. Make sure it is covered by `.gitignore`.
-  - Compatible changes (Int64 → decimal) do not need this.
-- When renaming or removing a column, search for the name in every `.tmdl` and in the report (`*.Report/definition`) first. A visual pointing to a column that does not exist is broken.
+| Column | Set |
+|---|---|
+| Keys and technical columns | `isHidden` |
+| Amounts and quantities | `summarizeBy: none`: totals come from measures. Amounts also need a format |
+| Years, months, codes | `summarizeBy: none` |
+| Month names and other text with an order of its own | `sortByColumn`, with a hidden number |
+| Names that repeat under different parents ("Centre" in three cities) | A hierarchy, **City → District** |
+| Meaning that is not obvious | A description |
+
+Stop here. Measures are the next step, with the model approved.
+
+## Writing TMDL
+
+- Tabs, never spaces. The level of indentation is part of the syntax.
+- Quotes around names with spaces or symbols: `'Store ID'`.
+- Never invent, copy or change a `lineageTag`. A new object gets one when Desktop opens the project.
+- If `model.tmdl` has `ref table` lines, keep them in line with the files.
+- Leave `.pbi/` alone, with one exception, below.
+
+**The exception: a type that cannot be converted** (a number that becomes a date). `cache.abf` still has the old values, and Desktop refuses to open the project (`Datatype conversion failed`). With the person's agreement and Desktop closed, rename `.pbi/cache.abf` to `cache.abf.bak`. The model opens empty and needs a refresh. Once the numbers are confirmed, delete the copy: it contains data, and must never reach Git. From a whole number to a decimal, none of this is needed.
 
 ## Gate: how to deliver
 
-**Before editing**, present the plan and wait for approval:
+**Before changing anything,** show and wait for the approval:
 
-1. **Diagnosis:** a table **Problem | Where (file) | Fix** with everything that is off-standard.
-2. **Proposed model:** the mermaid diagram and the list of relationships.
-3. **I need your confirmation:** every business question or decision that changes the result.
+1. What is wrong: **Problem | File | Fix | What changes in the numbers**.
+2. The proposed diagram and relationships.
+3. **"I need your confirmation":** every decision that belongs to the business.
+4. If a type change will empty the model, say it now.
 
-**After editing:**
+**After:**
 
-1. List the changed files and ask the person to check the **Git diff** before committing. Test according to the testing rules in `team-practices`, comparing with the baseline.
-2. If any column changes to an incompatible type, warn **beforehand** that `cache.abf` must be renamed (see the editing rules). Ask the person to open the PBIP in Desktop: if there is a syntax error, Desktop shows the line.
-3. Ask the person to check **one number** in a simple visual against the acceptance criterion in `AGENTS.md` (e.g. the sum of `Amount` for a closed year). If it does not match, the types or the CSV reading are wrong.
-4. Suggest the commit message, for example: `:bricks: model: add star schema and fix data types`.
+1. The files changed, and the Git diff for the person to review.
+2. The person opens the project in Desktop. A syntax error appears with its line.
+3. **One number against the acceptance criterion** in `AGENTS.md`. If it is wrong, go back to section 2 and then to section 4: that is where it usually is.
+4. The tests of `team-practices`, compared with the values from before.
+5. Suggest the commit, for example: `:bricks: model: add star schema and fix data types`.

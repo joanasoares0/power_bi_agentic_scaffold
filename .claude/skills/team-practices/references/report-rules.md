@@ -1,6 +1,6 @@
 # Report rules
 
-The team's rules for any report work. The technical how-to is in Microsoft's `powerbi-report-cli`.
+The team's rules for any report work. The technical how-to is in Microsoft's `powerbi-report-cli`. For KPIs, tables, tooltips, filters and phone, see [report patterns](./report-patterns.md).
 
 - **Approval first:** a new report or page needs an approved spec before building.
 - **Filters:** follow decisions K4 and K5 in `CONVENTIONS.md`.
@@ -14,4 +14,5 @@ The team's rules for any report work. The technical how-to is in Microsoft's `po
 - **No business logic in the report.** A missing calculation is a measure, through the catalog (`bus-matrix`).
 - **Privacy:** no visual lists people row by row.
 - **A measure that does not respond to a filter** on the page (e.g. target by contract) carries a notice.
+- **No R or Python visuals:** they stop working in May 2027.
 - **Seen, not assumed:** the change is done only after the affected pages were rendered and reviewed. If that was not possible, report it as not run.

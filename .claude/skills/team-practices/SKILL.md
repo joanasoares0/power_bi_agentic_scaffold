@@ -1,25 +1,26 @@
 ---
 name: team-practices
-description: Runs Power BI development as spec, review, implement, test and document, with a short development spec as the contract and an evidence-based report at the end. Use to start or plan a feature, change, bug fix or refactor of a semantic model or report, to write or update a spec, to implement an approved spec, or to close a task with a definition of done. Also use at the start of a project to settle the team conventions. Load it before the domain skills.
+description: How work is done in this repository, from the request to the evidence. Agrees on a short spec, waits for the review, builds on a branch, tests, documents and closes with a report of what was and was not verified. Use at the start of any development on a semantic model or report (feature, change, bug fix, refactor), to write or update a spec, to implement one, to check whether a task is finished, or to settle the team conventions of a new project. Load it before the other skills.
 ---
 
 # Team practices
 
-Power BI work starts from a reviewed spec, is built within the team rules, is proven by tests, and leaves the documentation up to date.
+The other skills know **how** to build. This one decides **what happens, in which order, and when it is finished**.
 
-- This skill owns the **process**. The domain skills own the **how**.
-- `CONVENTIONS.md` (how the team builds) and `AGENTS.md` (business rules and way of working) take precedence over conflicting advice in any skill, including skills loaded later.
+**Who wins when two texts disagree:** `AGENTS.md` and `CONVENTIONS.md`, then this skill, then any other, including those loaded later.
 
-## Working principles
+## What we do not negotiate
 
-- **The spec is the contract.** If the work has to diverge, update the spec and get agreement before building the divergence.
-- **Discover before asking.** Inspect the repository, the model metadata and the report definition yourself. Ask only for business decisions and details you cannot retrieve.
-- **Never invent business definitions.** Sources, join keys, security rules and metric definitions come from people or data. Record unknowns as open questions.
-- **Smallest complete change.** Change only what the request needs, and match the conventions already in place.
-- **Preserve unrelated work.** Existing uncommitted changes and pre-existing problems are reported, not touched.
-- **Evidence over claims.** A successful save, deploy or script run is not proof that the result is right.
+| | In practice |
+|---|---|
+| **Agree first** | The spec says what will change. If the work goes another way, the spec changes first, and someone agrees |
+| **Look, then ask** | The files answer most questions. Ask about decisions, not about what you can read |
+| **Do not invent the business** | A missing definition, key or access rule is an open question |
+| **Small and complete** | Everything the request needs, and nothing else. In the style that is already there |
+| **Leave the rest alone** | Changes that were already in progress, and old problems, are mentioned and not touched |
+| **Show it** | "Saved without errors" proves that it was saved |
 
-## Which skills to load
+## Which skill for which work
 
 | Work | Skill |
 |---|---|
@@ -30,18 +31,19 @@ Power BI work starts from a reviewed spec, is built within the team rules, is pr
 | Calendar table | `calendar-table` |
 | Measures, calculated columns, calculation groups | `dax-measures` |
 | Checking that numbers are right | [testing rules](./references/testing-and-delivery-rules.md) + `semantic-model-authoring` (Microsoft) |
-| Slow measures, queries or visuals | `semantic-model-authoring` (Microsoft) |
+| Slow measures, queries or visuals | `dax-performance` |
+| Renaming or deleting, "who uses this?" | `impact-analysis` |
 | Copilot, data agents, natural-language questions | `semantic-model-authoring` (Microsoft) |
-| Deciding what a report should look like | [report rules](./references/report-rules.md) + `powerbi-report-cli` (Microsoft) |
+| Deciding what a report should look like | [report rules](./references/report-rules.md) and [patterns](./references/report-patterns.md) + `powerbi-report-cli` (Microsoft) |
 | Colors, fonts, theme file | `report-theme` |
-| HTML cards and tables, simple Deneb charts from templates | `html-deneb-visuals` |
+| HTML cards and tables, SVG in native tables, simple Deneb charts from templates | `html-deneb-visuals` |
 | Custom executive visuals in Deneb with Vega | `dashboard-premium-powerbi` |
 | Editing PBIR pages, visuals, filters, bookmarks | [report rules](./references/report-rules.md) + `powerbi-report-cli` (Microsoft) |
 | Quality review of model and report | `model-audit` |
 | Publishing, refreshing, CI/CD | [delivery rules](./references/testing-and-delivery-rules.md) + `fabric-cli-core` and `fabric-cli-powerbi` (Microsoft) |
 | Project documentation | `model-documentation` |
 
-The skills marked (Microsoft) are installed separately: see [microsoft-skills](./references/microsoft-skills.md).
+The skills marked (Microsoft) are installed separately: see [microsoft-skills](./references/microsoft-skills.md). Optional tools from the community: [community-skills](./references/community-skills.md).
 
 ## Project kickoff: settle the conventions
 
@@ -59,72 +61,79 @@ Do this once, before the first table, measure or page.
 
 - **Later, in any task:** if the work depends on a decision still open, ask before starting. If not, go ahead.
 
-## Workflow A: write or update a spec
+## From the request to the end
 
-- [ ] **1. Find an existing spec.** Look in `docs/specs/`. If one covers the request, update it. If several could match, ask which one.
-- [ ] **2. Interview.** Start from the request and ask only for what is missing, in small rounds:
-  - What outcome is wanted, and which model or report is affected?
-  - Which data source, business rules or constraints matter?
-  - What must stay unchanged, and how will they know the change works?
-- [ ] **3. Understand the code.**
-  - Read `AGENTS.md` and `CONVENTIONS.md`, then the affected models and reports and their dependencies.
-  - Keep it read-only: no edits, no refresh, no deploy.
-  - Compare the current state with the team rules. Existing deviations are context, not part of the change.
-  - Record what could not be verified (tool or connection unavailable).
-- [ ] **4. Write the spec** from [the template](./references/spec-template.md), at `docs/specs/<short-feature-name>-<yyyymm>.md`, with `Status: Draft`.
-- [ ] **5. Hand off.** Link the spec, summarize the change and the open questions, say that nothing has been implemented, and **stop**. Implementation needs a separate go-ahead.
+```mermaid
+flowchart LR
+    R[Request] --> S[Spec: Draft]
+    S -->|a person approves| B[Build: In progress]
+    B --> T[Check and test]
+    T -->|something fails| B
+    T --> D[Document]
+    D --> I[Implemented]
+    B -.->|the plan changes| S
+```
 
-Content rules:
+**Too small for a spec?** A typo, a color, a description. If the person agrees, skip it and write "waived" in the final report.
 
-- About one page, in plain language, with real paths and object names.
-- Separate confirmed facts from open questions. Resolve the questions that change the approach before finalizing.
-- Number the open questions (`O1`, `O2`...) so they can be referenced in comments.
-- List any planned deviation from the team rules with its reason, so it can be approved.
-- Include a few acceptance checks that prove it works, and **at least one that existing behavior still holds**.
-- No code, no task backlog, no extra sections.
-- When updating: edit only what changed, update the date and add a change log entry. Never overwrite a spec with a different intent.
+### The spec
 
-## Workflow B: implement an approved spec
+A spec is one page that someone can approve in five minutes.
 
-- [ ] **1. Review the spec.**
-  - No spec? Offer to write one. For a trivial change the person can waive it; record that in the final report.
-  - Still Draft, or with open questions that change the approach? Confirm before building.
-  - Set `Status: In progress`.
-- [ ] **2. Load the domain skills** for the artifacts in scope.
-- [ ] **3. Work on a branch**, against the files in the repository. The repository is the source of truth, not the workspace.
-  - Make sure changes are persisted to the files and do not stay only in the tool's memory.
-- [ ] **4. Quality checks.** Run the project's Best Practice Analyzer, if it has one, and check every new or changed object against the team rules (`model-audit`).
-  - Fix the problems you introduced. Report the ones that already existed.
-  - **Never suppress a rule, weaken an assertion or change an expected result just to pass.**
-- [ ] **5. Test** according to the [testing rules](./references/testing-and-delivery-rules.md), in the development environment when live data is needed.
-- [ ] **6. Document** what changed (`model-documentation`). Never describe intended behavior as verified behavior.
-- [ ] **7. Update the spec.** Set `Status: Implemented` only when every acceptance check passed or genuinely does not apply. Otherwise leave it In progress, with the blocker written down.
+1. **Is there one already?** Look in `docs/specs/`. Update it if the intention is the same. If the intention is different, it is a new spec.
+2. **Read the code.** The model and the report affected, what depends on them, and which rules apply. Only read: nothing is edited, refreshed or published in this phase.
+3. **Ask what is missing,** two or three questions at a time:
+   - What will someone be able to do or decide that they cannot today?
+   - Where does the data come from, and which rules apply to it?
+   - What cannot change?
+   - Which result would convince you that it works?
+4. **Write it** with the [template](./references/spec-template.md), in `docs/specs/<short-feature-name>-<yyyymm>.md`.
+5. **Stop.** Give the link, the summary and the open questions, and say that nothing was built yet. Building needs a yes.
 
-## When to update the spec, not just the code
+A good spec:
 
-- It is approved, starts, finishes or is abandoned (say why).
-- Scope, approach or acceptance checks change.
-- An open question is answered, or a new one appears.
-- Tests show a result the spec did not expect.
+- names real files, tables and measures;
+- separates what you confirmed from what you suppose;
+- numbers its open questions (`O1`, `O2`), so that people can answer "O2: yes";
+- admits its exceptions to the team rules, with the reason;
+- has a few acceptance checks with concrete values, **one of them about something that must stay the same**;
+- has no code and no list of tasks.
+
+### The build
+
+1. **Is it approved?** If it is a draft, or an open question changes the solution, ask before starting. Then `Status: In progress`.
+2. **Take note of the current state:** changes that are not yours, and the numbers that must stay the same.
+3. **Work on a branch, in the files.** The repository is the truth, and the workspace is a copy. If a tool keeps changes in memory, make sure they reach the files.
+4. **Check:** the BPA scripts if the project has them, and `model-audit` for what you changed. Fix what is yours, report what is old.
+5. **Test** with the [testing rules](./references/testing-and-delivery-rules.md).
+6. **Document** with `model-documentation`: what it does, not what it was supposed to do.
+7. **Close the spec:** `Implemented` only if every acceptance check passed or really does not apply. Anything else is still `In progress`, with the reason.
+
+**A check that fails is information.** Never turn off the rule, relax the test or edit the expected value to make it pass.
+
+### Keeping the spec true
+
+Change it, with a line in its change log, when it is approved, started, finished or abandoned; when the scope, the solution or a check changes; when a question is answered or appears; and when a test shows something that nobody expected.
 
 ## Definition of done
 
-End every task with this report. Each check is **passed, failed, not run or n/a**. Never report a skipped check as passed.
+Finish every task with this, even the small ones. "Not run" is an acceptable answer. A check that you skipped and did not mention is not.
 
 ```markdown
-**Changed:** <files or objects and what changed, or "nothing (read-only)">
-**Where it lives:** <e.g. saved to PBIP, not reloaded in Desktop, not deployed>
+**Result:** <what is different now, in one sentence>
+**Changed:** <files and objects, or "nothing, only read">
+**It is now in:** <files / open in Desktop / published in which workspace>
 **Spec:** <link and status, or "waived">
 
-| Check | Result | Evidence |
+| Check | Passed / failed / not run / n/a | How I know |
 |---|---|---|
-| Scope: only the intended objects changed | | <diff reviewed> |
-| Valid: it loads, every reference resolves, no object in error | | |
-| Correct: tested against an independent reference | | |
-| Usable: formats, descriptions, names, hidden keys | | |
-| Team rules | | <rules checked> |
+| Only what was planned changed | | <Git diff> |
+| It opens, and nothing is in error | | |
+| The numbers match a source outside the model | | <measure, filter, both values> |
+| What had to stay the same did | | |
+| It follows the team rules | | <which ones> |
 
-**Not verified:** <what and why, or "none">
-**Noticed, not changed:** <side findings, or "none">
-**Assumptions and open questions:** <list, or "none">
+**Not verified:** <what, and why>
+**I also noticed:** <problems found and not touched>
+**Needs an answer:** <open questions and assumptions>
 ```

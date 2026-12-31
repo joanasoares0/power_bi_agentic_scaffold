@@ -23,7 +23,8 @@ The safest option is to close it. If `CONVENTIONS.md` allows working with it ope
 3. The person reloads (Desktop offers to apply external changes), or closes and reopens the project.
 4. Confirm that your change is there **before** testing.
 
-- Desktop does not follow the folder automatically, and its next save overwrites your files.
+- Desktop does not apply the changes by itself, and its next save overwrites your files.
+- Recent versions show a banner, **Apply external changes** ([documentation](https://learn.microsoft.com/power-bi/developer/projects/projects-external-editing)). It discards what was not saved in Desktop. If there is no banner, or a report file or folder was renamed, restart Desktop.
 
 ## Sequence
 
@@ -46,7 +47,7 @@ The safest option is to close it. If `CONVENTIONS.md` allows working with it ope
 
 ## Where changes break things
 
-- **Rename or delete:** look in measures, calculated columns, calculation items, relationships, sort orders, hierarchies, roles, field parameters, perspectives, translations **and in the report folders**. Say that there may be other reports you cannot see.
+- **Rename or delete:** run `impact-analysis`. It covers the model, the report folders and the published reports, and says what it could not see.
 - **Data types:** can change rounding and break relationships.
 - **Storage mode:** confirm that the source supports the new one. Files do not support DirectQuery.
 - **Relationships:** a different filter path changes totals without giving an error.
@@ -57,7 +58,9 @@ The safest option is to close it. If `CONVENTIONS.md` allows working with it ope
 
 - Indentation with tabs, one level per object.
 - Names with spaces or symbols in single quotes; a single quote inside the name is doubled.
-- `///` for descriptions, directly above the object. `//` only inside DAX or M.
+- `///` for descriptions, directly above the object, **with no blank line in between**. Relationships do not accept a description.
+- `//` only inside DAX or M. On a line of its own between objects, the model does not load.
+- References only resolve with the whole folder: write every file of the change before testing.
 - If `model.tmdl` lists `ref` for tables, roles or cultures, add the new one and remove the deleted one.
 - Do not change `lineageTag`s or `PBI_*` annotations, and do not copy them to another object.
 - Edit only the lines of the change. Do not reformat the file.
@@ -70,6 +73,8 @@ The safest option is to close it. If `CONVENTIONS.md` allows working with it ope
 - Without `cache.abf`, the project opens with no data until it is refreshed.
 - `.platform` identifies the item in Fabric. Do not change the `logicalId` of an existing item; a copy for a new item needs a new one.
 - Files in UTF-8 without BOM, and short paths: Windows has a path length limit.
+- Page, visual and bookmark folder names: only letters, digits, `_` and `-`. With anything else, the page can disappear **with no error**.
+- A PBIX is only converted to PBIP in Desktop (**File → Save as**). Never unzip or rebuild it with a script.
 
 ## When there is an error
 

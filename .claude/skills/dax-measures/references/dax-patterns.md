@@ -1,135 +1,191 @@
 # DAX patterns
 
-Ready patterns for common requests. Every measure still goes through the catalog first (`bus-matrix`), with its definition approved.
+Starting points for questions that come up in almost every project. A pattern gives you the formula, **not the definition**: each measure still needs its approved row in the catalog (`bus-matrix`).
 
-> Table, column and measure names are **examples**.
+> `fact_sales`, `dim_store`, `Invoiced Revenue` and the other names are examples. The calendar columns are those of the `calendar-table` skill.
 
-## Reference date: "up to the date"
+| Question | Pattern |
+|---|---|
+| Until when do we have data? | [Last day with data](#last-day-with-data) |
+| Are we above or below the target? | [Distance to the target](#distance-to-the-target) |
+| Will we get there at this rhythm? | [Pace in an open month](#pace-in-an-open-month) |
+| Is that good or bad? | [Status word and color](#status-word-and-color) |
+| The target table has no relationship | [Target without a relationship](#target-without-a-relationship) |
+| Who comes first? | [Position in a ranking](#position-in-a-ranking) |
+| How much is a customer worth? | [Value per customer](#value-per-customer) |
+| How many customers did we lose? | [Lost customers](#lost-customers) |
+| Who bought recently, often, a lot? | [Recency and frequency](#recency-and-frequency) |
+
+## Last day with data
 
 ```dax
-Last Data Date =
-CALCULATE ( MAX ( 'fact_sales'[Order Date] ), REMOVEFILTERS () )
+Last Data Date = MAXX ( ALL ( fact_sales ), fact_sales[Order Date] )
 ```
 
-- Prefer the last date with data over `TODAY()`: the result does not change by itself when the data is late, and tests can be repeated.
-- Use `TODAY()` only when the business wants the calendar day (e.g. overdue invoices).
-- With RLS, `REMOVEFILTERS` does not lift the security: each person sees the last date of their own data.
+- Use it wherever someone would write `TODAY ()`. If a refresh fails, the numbers stay coherent with the data, and a test gives the same result tomorrow.
+- `TODAY ()` is right when the question is about the real calendar: is this invoice overdue?
+- With row-level security, it is the last day of the rows **that person** can see.
 
-## Variance against target
+## Distance to the target
 
 ```dax
 Revenue Variance =
-VAR _target = [Revenue Target]
-RETURN IF ( NOT ISBLANK ( _target ), [Invoiced Revenue] - _target )
+IF ( [Revenue Target] <> 0, [Invoiced Revenue] - [Revenue Target] )
+
+Attainment (%) = DIVIDE ( [Invoiced Revenue], [Revenue Target] )
 
 Revenue Variance (%) = DIVIDE ( [Revenue Variance], [Revenue Target] )
 ```
 
-- Actual, target, gap and attainment are four different measures.
+- 94% attainment and −6% variance say the same thing. Choose one for each page.
+- With no target, all three are blank. Without the `IF`, a store with no target would show all of its revenue as "above target".
 
-## Table with no relationship to the calendar
+## Pace in an open month
 
-When a budget has only a text or number for the month and cannot be related:
+Compares what happened with the part of the target that should be done by now.
 
 ```dax
-Planned Budget =
-CALCULATE (
-    SUM ( 'fact_budget'[Monthly Budget] ),
-    TREATAS ( VALUES ( 'Calendar'[Year Month Number] ), 'fact_budget'[Year Month Number] )
+Revenue Pace (%) =
+VAR _today = [Last Data Date]
+VAR _workdays =
+    CALCULATE ( COUNTROWS ( 'Calendar' ), KEEPFILTERS ( 'Calendar'[Is Business Day] = TRUE () ) )
+VAR _worked =
+    CALCULATE (
+        COUNTROWS ( 'Calendar' ),
+        KEEPFILTERS ( 'Calendar'[Is Business Day] = TRUE () ),
+        KEEPFILTERS ( 'Calendar'[Date] <= _today )
+    )
+VAR _targetSoFar = [Revenue Target] * DIVIDE ( _worked, _workdays )
+RETURN
+    IF ( HASONEVALUE ( 'Calendar'[Year Month] ), DIVIDE ( [Invoiced Revenue], _targetSoFar ) )
+```
+
+- **One month at a time.** With several, their targets would be mixed, so it is blank. Write it in the description.
+- Shops that open every day count every day: remove the two filters on `Is Business Day`.
+- In a closed month, it equals the attainment.
+- For a cost, above 100% is the bad side.
+
+## Status word and color
+
+Two measures. The limits are only in the first one.
+
+```dax
+Revenue Status =
+VAR _share = [Attainment (%)]
+RETURN
+    IF (
+        NOT ISBLANK ( _share ),
+        SWITCH ( TRUE (), _share < 0.9, "Below target", _share < 1, "Attention", "On target" )
+    )
+
+Revenue Status Color =
+SWITCH (
+    [Revenue Status],
+    "On target", "#1A9E6B",
+    "Attention", "#C98A12",
+    "Below target", "#D64545"
 )
 ```
 
-- Prefer a relationship when it is possible (e.g. through day 1 of the month).
-- Both columns have the same type and format.
-- It works by month. By day, it returns the budget of the whole month: do not show it by day.
+- The limits are in "Status thresholds" of `AGENTS.md`, and the colors in `report-theme`.
+- No data gives blank in both: neither good nor bad.
+- **Lower is better** (cost, delay, lost customers)? Write the conditions the other way round. Do not reuse this measure.
+- Show the word next to the color, always.
+- In the catalog, both have `Type = Presentation` and the same folder, for example `Status`.
 
-## Pace (pacing): are we on the expected rhythm?
+## Target without a relationship
 
-```dax
-Budget Pace (%) =
-VAR _lastDate = [Last Data Date]
-VAR _days = COUNTROWS ( 'Calendar' )
-VAR _elapsed = COUNTROWS ( FILTER ( 'Calendar', 'Calendar'[Date] <= _lastDate ) )
-VAR _expected = [Planned Budget] * DIVIDE ( _elapsed, _days )
-RETURN
-    IF ( HASONEVALUE ( 'Calendar'[Year Month Number] ), DIVIDE ( [Spend], _expected ) )
-```
-
-- Requires **one month** in context: with several, it returns blank. Say this in the description.
-- Use business days instead of calendar days if that is the rule (`'Calendar'[Is Business Day]`).
-- 100% = on pace. For spending, above can be the alert.
-
-## Status and color
+For a target by month whose table cannot be connected to the calendar:
 
 ```dax
-Attainment Status Color =
-VAR _value = [Attainment (%)]
+Revenue Target =
+VAR _months = VALUES ( 'Calendar'[Year Month Number] )
 RETURN
-    SWITCH (
-        TRUE (),
-        ISBLANK ( _value ), BLANK (),
-        _value >= 1, "#1A9E6B",   // good
-        _value >= 0.9, "#C98A12", // attention
-        "#D64545"                 // bad
+    CALCULATE (
+        SUM ( fact_target[Target Amount] ),
+        TREATAS ( _months, fact_target[Year Month Number] )
     )
 ```
 
-- **Test blank first.** Otherwise, an item with no data appears in red.
-- Thresholds come from "Status thresholds" in `AGENTS.md`; colors from the theme (`report-theme`).
-- Check the direction: for cost, delay or churn, lower is better.
-- Use in the conditional formatting of native visuals, in HTML and in Deneb. Next to it, a measure with the status word: color alone is not enough.
-- In the catalog: `Type = Presentation`, in its own folder (e.g. `Status`).
+- Try the relationship first: a column with the first day of the month is enough.
+- The two columns need the same type and the same values: `202601` is not `"2026-01"`.
+- A single day shows the target of the complete month. Do not use it in a visual by day.
 
-## Ratios with units
-
-- Percentage `0.0%` · multiple `0.00"x"` · currency as in `CONVENTIONS.md`.
-
-## Ranking that keeps its universe
+## Position in a ranking
 
 ```dax
-Rank =
-IF (
-    HASONEVALUE ( 'dim_table'[column_name] ) && NOT ISBLANK ( [measure_name] ),
-    RANKX ( ALL ( 'dim_table'[column_name] ), [measure_name], , DESC, DENSE )
-)
+Store Position =
+VAR _mine = [Invoiced Revenue]
+VAR _ahead =
+    FILTER ( ALL ( dim_store[Store] ), NOT ISBLANK ( [Invoiced Revenue] ) && [Invoiced Revenue] > _mine )
+RETURN
+    IF ( HASONEVALUE ( dim_store[Store] ) && NOT ISBLANK ( _mine ), COUNTROWS ( _ahead ) + 1 )
 ```
 
-- Replace `dim_table`, `column_name` and `measure_name` with the real names.
-- `ALL` here, not `REMOVEFILTERS`: `RANKX` needs a table, and `REMOVEFILTERS` does not return one.
-- If the column is sorted by another one, include both: `ALL ( 'dim_table'[column_name], 'dim_table'[sort_column] )`.
-- The position does not become #1 when one item is selected.
-- State the universe in the title: among all items, or only those of the region?
+- It counts how many are ahead, and adds one. Two stores with the same revenue share the position.
+- **Clicking one store does not make it number 1,** because `ALL` brings the others back.
+- Filters on other columns stay: with a region selected, it is the position in that region. Say so in the title.
+- The column has another one to sort it? `ALL` needs both: `ALL ( dim_store[Store], dim_store[Store Order] )`.
+- A ranking of people may need permission: see the privacy rule in `AGENTS.md`.
 
-## Customer value (LTV)
+## Value per customer
 
 ```dax
-Average Revenue per Customer =
-AVERAGEX ( VALUES ( 'fact_sales'[Customer ID] ), [Invoiced Revenue] )
-
-LTV to CAC =
-DIVIDE ( [Average Margin per Customer], [Average Acquisition Cost] )
+Revenue per Customer =
+DIVIDE ( [Invoiced Revenue], DISTINCTCOUNT ( fact_sales[Customer ID] ) )
 ```
 
-- This is the **historical** value in the filtered period, not a forecast of lifetime. Name it accordingly.
-- Ask: revenue or margin? Which period? Do customers without purchases count? Here they do not.
-- Numerator and denominator refer to the same group of customers.
+- **It looks back, not forward.** It is what customers spent in the period, not what they will spend in their lifetime. Do not call it LTV without agreeing on what LTV means here: revenue or margin, over how long, forecast or not.
+- Someone who did not buy in the period is not in the denominator. If they should be, count them in the customer table.
+- To compare with the cost of winning a customer, both numbers need the same group of customers and the same period.
 
-## Churn
+## Lost customers
 
-- **Ask for the definition first:** what counts as lost (cancelled contract, or N days without buying), in which period, and what the base is.
-- The usual rate: customers lost **in the period** ÷ customers active **at the beginning**.
-- A `Status = "Churn"` attribute only shows today's picture. It is **not** a monthly rate, and must not be used to filter the past.
-- To analyze over time, a cancellation date or a history of the status is needed.
+There is no formula before there is a definition. Ask what "lost" means:
 
-## Recency, frequency, monetary value (RFM)
+| Definition | What the data needs |
+|---|---|
+| The contract was cancelled | The date of the cancellation |
+| They stopped buying for some time | Only the sales, and the number of days |
+
+A column that says who is lost **today** answers neither: it cannot say how many there were in March.
+
+For the second one, with 90 days:
 
 ```dax
-Recency (days) =
-VAR _lastPurchase = MAX ( 'fact_sales'[Order Date] )
-RETURN IF ( NOT ISBLANK ( _lastPurchase ), DATEDIFF ( _lastPurchase, [Last Data Date], DAY ) )
-
-Frequency = DISTINCTCOUNT ( 'fact_sales'[Order ID] )
+Lost Customers (%) =
+VAR _days = 90
+VAR _start = MIN ( 'Calendar'[Date] )
+VAR _end = MIN ( MAX ( 'Calendar'[Date] ), [Last Data Date] )
+VAR _before =
+    CALCULATETABLE (
+        VALUES ( fact_sales[Customer ID] ),
+        DATESBETWEEN ( 'Calendar'[Date], _start - _days, _start - 1 )
+    )
+VAR _recent =
+    CALCULATETABLE (
+        VALUES ( fact_sales[Customer ID] ),
+        DATESBETWEEN ( 'Calendar'[Date], _end - _days + 1, _end )
+    )
+RETURN
+    IF ( _start <= _end, DIVIDE ( COUNTROWS ( EXCEPT ( _before, _recent ) ) + 0, COUNTROWS ( _before ) ) )
 ```
 
-- Monetary value is the approved revenue measure.
-- The segment limits are a business decision. Show segments, never a list of people.
+- Of those who were active when the period started, how many are not active at its end.
+- **The first 90 days of data are wrong:** the purchases from before were never loaded. Leave them out.
+- A customer who won and lost in the same period does not appear.
+
+## Recency and frequency
+
+```dax
+Days since Last Purchase =
+VAR _last = MAX ( fact_sales[Order Date] )
+RETURN
+    IF ( NOT ISBLANK ( _last ), INT ( [Last Data Date] - _last ) )
+
+Number of Purchases = DISTINCTCOUNT ( fact_sales[Order ID] )
+```
+
+- With the revenue measure, these are the three parts of an RFM analysis.
+- The limits between groups ("recent" is up to 30 days?) belong to the business.
+- Show how many customers each group has. Never the list of people.

@@ -27,6 +27,7 @@ Decide before building; it is hard to change later.
   - "Refresh" is framing: it points to the latest version of the data. Do it before testing new tables.
   - Duplicate keys only fail at query time. Check uniqueness first.
   - A query that returns data does not prove that it ran in Direct Lake.
+  - There are two kinds, on SQL endpoint and on OneLake, with different limits: see [advanced-features](./advanced-features.md).
 - **DirectQuery:** slower visuals, and limits in DAX and Power Query.
 - Limits change often. Check Microsoft Learn before promising a feature.
 
@@ -53,8 +54,8 @@ Decide before building; it is hard to change later.
 
 ## Security
 
-- Prefer simple filters on dimensions, which flow to the facts. Use a mapping table when needed.
-- **Fail closed:** a user with no mapping sees nothing.
+- Prefer simple filters on dimensions, which flow to the facts. Use a mapping table when needed. The code for each case is in [security-patterns](./security-patterns.md).
+- **Fail closed:** a user with no mapping sees nothing. A filter such as `IF ( <condition>, <filter>, TRUE () )` does the opposite: whoever falls outside the condition sees **everything**. End with `FALSE ()`.
 - Roles **add** access: someone in two roles sees the union of both.
 - RLS does not restrict people with edit permission in the workspace.
 - Hiding, perspectives and AI scope are **not** security. To restrict columns or tables, use object-level security.
@@ -78,7 +79,8 @@ For everything else, if `CONVENTIONS.md` does not say otherwise:
 
 - **Calculation groups** when the same transformation applies to many measures. They affect every measure in scope: check the precedence, the formats and the measures that should not change. For a few measures, ordinary measures are simpler.
 - **Field parameters:** check whether one already exists. An edit rewrites the whole list. Use the dedicated tool or copy one that works; never write the metadata from memory.
-- **DAX functions:** need a recent compatibility level. An upgrade cannot be undone.
+- **DAX functions:** need compatibility level 1702 or higher. An upgrade cannot be undone.
+- Traps of calculation groups and functions: [advanced-features](./advanced-features.md).
 
 ## Linked to Fabric IQ (decision K1)
 

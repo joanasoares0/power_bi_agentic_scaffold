@@ -54,6 +54,8 @@ RETURN
 - **`ALLSELECTED`** depends on the visual. Test it there.
 - **Time intelligence** needs a complete date table. Check the open month, and the first and last period.
 - **RLS and `USERELATIONSHIP`** on the same table do not work well together. Avoid it.
+- **`SUMMARIZECOLUMNS` inside a measure:** since 2024, filters from other tables no longer change its grouping columns the same way ([documentation](https://learn.microsoft.com/dax/summarizecolumns-function-dax)). Swapping it with `SUMMARIZE` can change the rows: compare the results.
+- **A model with a calculation group** treats every measure as *variant*. Text measures can fail when an item does arithmetic on them.
 
 ## Queries for checking
 
@@ -63,4 +65,4 @@ RETURN
 - Filter with `TREATAS` or a table variable.
 - Always aggregated. Never rows about people.
 
-For speed, use Microsoft's `semantic-model-authoring`. For checks and comparisons, see the testing rules in `team-practices`.
+For speed, use `dax-performance`. For checks and comparisons, see the testing rules in `team-practices`.

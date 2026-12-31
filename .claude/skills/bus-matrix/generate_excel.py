@@ -1,17 +1,14 @@
-"""Generates measure-catalog.xlsx from measure-catalog.csv and bus-matrix.md.
+"""Turns measure-catalog.csv and bus-matrix.md into measure-catalog.xlsx, for the business to read.
 
-The CSV is the source of truth (it has a diff in Git). The Excel is the reading
-version for the business: never edit the .xlsx by hand, run this script again
-after every change.
+The two text files are the source. The Excel is replaced each time: nothing written in it by hand survives.
 
-Usage, at the repository root:
-    python .claude/skills/bus-matrix/generate_excel.py --project "My project" \
-        --source "Steering meeting minutes, 2026-01-31 (CEO and CFO)"
+    python .claude/skills/bus-matrix/generate_excel.py --project "My project" --source "Minutes 2026-01-31"
 """
 import argparse
 import csv
 import re
-import sys
+from collections import Counter
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
@@ -19,214 +16,206 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-FONT = "Arial"
-BLUE = "1F3864"
-STATUS_COLORS = {
-    "Pending": "FFE699",
-    "Approved": "C6EFCE",
-    "Created": "BDD7EE",
-    "Validated": "A9D08E",
+# The catalog: every column, in the order of the file, and its width in the "Technical detail" sheet
+CATALOG = {
+    "ID": 8, "Measure": 28, "Type": 18, "Process": 18, "Folder": 16, "Business Definition": 48,
+    "Calculation": 48, "DAX (draft)": 56, "Fact Table": 18, "Columns Used": 40, "Measures Used": 30,
+    "Grain": 14, "Valid Dimensions": 34, "Invalid Dimensions": 34, "Additivity": 15,
+    "Date Relationship": 24, "Filters and Exceptions": 40, "Format": 14, "Business Question": 40,
+    "Page": 20, "Owner": 18, "Source": 26, "Reference Value": 20, "Status": 12, "Notes": 48,
 }
-BORDER = Border(*(Side(style="thin", color="BFBFBF"),) * 4)
-
-# The 25 catalog columns, in order (see SKILL.md, step 4)
-CATALOG_COLUMNS = [
-    "ID", "Measure", "Type", "Process", "Folder", "Business Definition", "Calculation",
-    "DAX (draft)", "Fact Table", "Columns Used", "Measures Used", "Grain",
-    "Valid Dimensions", "Invalid Dimensions", "Additivity", "Date Relationship",
-    "Filters and Exceptions", "Format", "Business Question", "Page", "Owner", "Source",
-    "Reference Value", "Status", "Notes",
+FOR_THE_BUSINESS = [
+    "ID", "Measure", "Business Definition", "Business Question", "Calculation", "Filters and Exceptions",
+    "Page", "Owner", "Status", "Reference Value", "Notes",
 ]
+FOR_THE_MEETING = ["ID", "Measure", "Why it is open", "Notes", "Owner", "Page", "Status"]
 
-# "Measures" sheet: the business view, with no DAX or column names
-BUSINESS_COLUMNS = [
-    ("ID", 7), ("Measure", 30), ("Page", 24), ("Business Definition", 50),
-    ("Business Question", 38), ("Calculation", 50), ("Filters and Exceptions", 42),
-    ("Owner", 12), ("Status", 11), ("Reference Value", 22), ("Notes", 60),
-]
-OPEN_ITEM_COLUMNS = [
-    ("ID", 7), ("Measure", 30), ("Page", 24), ("Owner", 12), ("Status", 11),
-    ("Reason", 26), ("Notes", 80),
-]
+STATUS_FILL = {"Pending": "FCE8B2", "Approved": "D5EBD0", "Created": "CFE2F3", "Validated": "93C47D"}
+HEADER_FILL, YES_FILL, NO_FILL = "2F4858", "D5EBD0", "EDEDED"
+THIN_LINE = Side(style="thin", color="C9CED3")
 
 
-def parse_args():
-    p = argparse.ArgumentParser(description="Generate the measure catalog Excel from the CSV.")
-    p.add_argument("--project", default="Power BI project", help="Project name shown in the Read me sheet")
-    p.add_argument("--source", default="Approved definitions in AGENTS.md and the meeting minutes.",
-                   help="Source of the rules shown in the Read me sheet")
-    p.add_argument("--folder", default="context/silver", help="Folder with the catalog files (default: context/silver)")
-    p.add_argument("--delimiter", default=";", help="CSV delimiter (default: ;)")
-    return p.parse_args()
+class CatalogError(SystemExit):
+    """Something to correct in the source files. Ends the script with the message."""
 
 
-def read_catalog(path, delimiter):
-    if not path.exists():
-        sys.exit(f"{path} not found. Run this script at the repository root.")
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f, delimiter=delimiter)
-        rows = list(reader)
-        columns = list(reader.fieldnames or [])
-    if not rows:
-        sys.exit(f"{path} is empty")
-    missing = [c for c in CATALOG_COLUMNS if c not in columns]
-    if missing:
-        sys.exit(f"{path}: missing column(s): {', '.join(missing)}. Fix the CSV (or check --delimiter).")
-    for number, row in enumerate(rows, start=1):
-        if None in row or None in row.values():
-            sys.exit(f"{path}: record {number} ({row.get('ID')}) has the wrong number of fields. Check the quotes.")
-        if row["Status"] not in STATUS_COLORS:
-            sys.exit(f"{path}: {row['ID']} has an invalid Status '{row['Status']}'. "
-                     f"Use: {', '.join(STATUS_COLORS)}.")
-    return columns, rows
+@dataclass
+class Cell:
+    """How one cell looks. The defaults are those of normal text in a table."""
+
+    bold: bool = False
+    color: str = "1B1B1B"
+    fill: str | None = None
+    centered: bool = False
+    boxed: bool = True
+    size: int = 10
+
+    def put(self, sheet, row: int, column: int, value):
+        cell = sheet.cell(row, column)
+        cell.value = value
+        if isinstance(value, str):
+            cell.data_type = "s"  # a draft that starts with "=" is text, not a formula
+        cell.font = Font(name="Arial", size=self.size, bold=self.bold, color=self.color)
+        cell.alignment = Alignment(
+            wrap_text=True, vertical="center" if self.centered else "top",
+            horizontal="center" if self.centered else "left",
+        )
+        if self.fill:
+            cell.fill = PatternFill("solid", fgColor=self.fill)
+        if self.boxed:
+            cell.border = Border(left=THIN_LINE, right=THIN_LINE, top=THIN_LINE, bottom=THIN_LINE)
 
 
-def read_bus_matrix(path):
-    """Reads the table in the '## 2.' section of bus-matrix.md."""
-    if not path.exists():
-        return []
-    text = path.read_text(encoding="utf-8-sig")
-    section = re.search(r"^## 2\.[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-    if not section:
-        return []
-    table = []
-    for line in section.group(1).splitlines():
-        line = line.strip()
-        if not line.startswith("|") or re.fullmatch(r"\|[-| :]+\|", line):
+HEADER = Cell(bold=True, color="FFFFFF", fill=HEADER_FILL)
+
+
+# --- Reading the source files ---
+
+def load_catalog(path: Path, delimiter: str) -> list[dict]:
+    if not path.is_file():
+        raise CatalogError(f"{path} does not exist. Run this from the root of the repository, or use --folder.")
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        lines = [line for line in csv.reader(file, delimiter=delimiter) if line]
+    if len(lines) < 2:
+        raise CatalogError(f"{path} has no measures.")
+
+    header, *body = lines
+    absent = [name for name in CATALOG if name not in header]
+    if absent:
+        raise CatalogError(f"{path}: column(s) not found: {', '.join(absent)}. Is the delimiter '{delimiter}'?")
+
+    measures, problems = [], []
+    for line in body:
+        if len(line) != len(header):
+            problems.append(f"{line[0]}: {len(line)} fields instead of {len(header)}. Check its quotes")
             continue
-        table.append([c.strip() for c in line.strip("|").split("|")])
+        measure = dict(zip(header, line))
+        if measure["Status"] not in STATUS_FILL:
+            problems.append(f"{measure['ID']}: '{measure['Status']}' is not a status ({', '.join(STATUS_FILL)})")
+        measures.append(measure)
+    repeated = [name for name, times in Counter(m["ID"] for m in measures).items() if times > 1]
+    if repeated:
+        problems.append(f"ID used more than once: {', '.join(repeated)}")
+    if problems:
+        raise CatalogError(f"{path}:\n  " + "\n  ".join(problems))
+    return measures
+
+
+def load_matrix(path: Path) -> list[list[str]]:
+    """The first table after the title "## 2." of bus-matrix.md. Empty if there is none."""
+    table, inside = [], False
+    for line in path.read_text(encoding="utf-8-sig").splitlines() if path.is_file() else []:
+        if line.startswith("## "):
+            inside = line.startswith("## 2.")
+        elif inside and line.lstrip().startswith("|"):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if not all(re.fullmatch(r":?-+:?", cell) for cell in cells):
+                # Without bold marks and without the numbers that point to the notes
+                table.append([re.sub(r"\*\*|\s*[⁰¹²³⁴⁵⁶⁷⁸⁹]+", "", cell) for cell in cells])
+        elif inside and table:
+            break
     return table
 
 
-def write_header(ws, names_widths, row=1):
-    for i, (name, width) in enumerate(names_widths, start=1):
-        c = ws.cell(row=row, column=i, value=name)
-        c.font = Font(name=FONT, bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", fgColor=BLUE)
-        c.alignment = Alignment(vertical="center", wrap_text=True)
-        c.border = BORDER
-        ws.column_dimensions[get_column_letter(i)].width = width
-    ws.row_dimensions[row].height = 30
+def why_open(measure: dict) -> str:
+    reasons = []
+    if measure["Status"] == "Pending":
+        reasons.append("Definition not approved")
+    if "to be created" in measure["Notes"].lower():
+        reasons.append("Needs something that is not in the model yet")
+    return ". ".join(reasons)
 
 
-def write_text(cell, value):
-    """Writes text as text: a DAX draft starting with '=' must not become a formula."""
-    cell.value = value
-    if isinstance(value, str) and value.startswith("="):
-        cell.data_type = "s"
+# --- Writing the sheets ---
+
+def ready_to_print(sheet, freeze: str):
+    sheet.freeze_panes = freeze
+    sheet.print_title_rows = "1:1"
+    sheet.page_setup.orientation = "landscape"
+    sheet.page_setup.fitToHeight = 0  # as many pages as needed, one page wide
+    sheet.sheet_properties.pageSetUpPr.fitToPage = True
 
 
-def write_table(ws, columns, rows, first_row=2):
-    names = [n for n, _ in columns]
-    write_header(ws, columns, first_row - 1)
-    for r, item in enumerate(rows, start=first_row):
-        for c, name in enumerate(names, start=1):
-            cell = ws.cell(row=r, column=c)
-            write_text(cell, item.get(name, ""))
-            cell.font = Font(name=FONT, size=10, bold=(name == "Measure"))
-            cell.alignment = Alignment(vertical="top", wrap_text=True)
-            cell.border = BORDER
-            if name == "Status" and item.get(name) in STATUS_COLORS:
-                cell.fill = PatternFill("solid", fgColor=STATUS_COLORS[item[name]])
-    last = first_row + len(rows) - 1
-    ws.auto_filter.ref = f"A{first_row - 1}:{get_column_letter(len(names))}{max(last, first_row)}"
-    ws.freeze_panes = ws.cell(row=first_row, column=3)
-    ws.page_setup.orientation = "landscape"
-    ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 0
-    ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_title_rows = f"{first_row - 1}:{first_row - 1}"
+def add_list(book: Workbook, title: str, names: list[str], rows: list[dict]):
+    sheet = book.create_sheet(title)
+    for column, name in enumerate(names, 1):
+        HEADER.put(sheet, 1, column, name)
+        sheet.column_dimensions[get_column_letter(column)].width = CATALOG.get(name, 34)
+        for row, item in enumerate(rows, 2):
+            value = item[name]
+            fill = STATUS_FILL[value] if name == "Status" else None
+            Cell(bold=name == "Measure", fill=fill).put(sheet, row, column, value)
+    sheet.auto_filter.ref = f"A1:{get_column_letter(len(names))}{len(rows) + 1}"
+    ready_to_print(sheet, "C2")
 
 
-def write_read_me(ws, rows, project, source):
-    ws.column_dimensions["A"].width = 24
-    ws.column_dimensions["B"].width = 90
-    ws["A1"] = f"{project}: measure catalog"
-    ws["A1"].font = Font(name=FONT, size=16, bold=True, color=BLUE)
-    counts = {}
-    for row in rows:
-        counts[row["Status"]] = counts.get(row["Status"], 0) + 1
-    info = [
-        ("What it is", "The list of every number in the report: what each one means, the question it "
-                       "answers, the page it appears on and who decides its definition."),
-        ("Source of the rules", source),
-        ("Generated on", date.today().isoformat()),
-        ("Do not edit this file", "It is generated from measure-catalog.csv. Change requests go to the BI "
-                                  "team, who update the CSV and generate the Excel again."),
-        ("", ""),
-        ("Sheets", ""),
-        ("Measures", "The business view: definition, question, page, owner and status."),
-        ("Open items", "What needs a business decision before it is built."),
-        ("Bus matrix", "Which numbers can be sliced by which filters (X = yes, — = no)."),
-        ("Technical detail", "Every catalog column, including the DAX draft. For the BI team."),
-        ("", ""),
-        ("Status", "Count"),
-    ] + [(s, counts.get(s, 0)) for s in STATUS_COLORS] + [("Total", len(rows))]
-    for i, (label, value) in enumerate(info, start=3):
-        ws.cell(row=i, column=1, value=label).font = Font(name=FONT, bold=True)
-        cell = ws.cell(row=i, column=2, value=value)
-        cell.font = Font(name=FONT)
-        cell.alignment = Alignment(wrap_text=True, vertical="top", horizontal="left")
-        if label in STATUS_COLORS:
-            ws.cell(row=i, column=1).fill = PatternFill("solid", fgColor=STATUS_COLORS[label])
-    ws.sheet_view.showGridLines = False
-
-
-def write_bus_matrix(ws, matrix):
-    if not matrix:
-        ws["A1"] = "bus-matrix.md not found, or it has no '## 2.' section with the matrix"
+def add_matrix(book: Workbook, table: list[list[str]]):
+    sheet = book.create_sheet("Bus matrix")
+    if not table:
+        Cell(boxed=False).put(sheet, 1, 1, "No matrix: bus-matrix.md has no table in its section 2.")
         return
-    widths = [24, 16] + [16] * (len(matrix[0]) - 2)
-    write_header(ws, list(zip(matrix[0], widths)))
-    for r, line in enumerate(matrix[1:], start=2):
-        for c, value in enumerate(line, start=1):
-            value = re.sub(r"\s*[¹²³⁴⁵⁶⁷⁸⁹⁰]+", "", value.replace("**", ""))
-            cell = ws.cell(row=r, column=c, value=value)
-            cell.font = Font(name=FONT, bold=(c == 1))
-            cell.border = BORDER
-            cell.alignment = Alignment(horizontal="left" if c <= 2 else "center",
-                                       vertical="center", wrap_text=True)
-            if c > 2:
-                cell.fill = PatternFill("solid", fgColor="C6EFCE" if value.startswith("X") else "F2F2F2")
-    note = ws.cell(row=len(matrix) + 2, column=1,
-                   value="X = the number can be sliced by that filter. — = it cannot. "
-                         "The reason for each exception is in bus-matrix.md.")
-    note.font = Font(name=FONT, italic=True)
-    ws.freeze_panes = "B2"
+    for row, cells in enumerate(table, 1):
+        for column, text in enumerate(cells, 1):
+            if row == 1:
+                sheet.column_dimensions[get_column_letter(column)].width = 24 if column == 1 else 17
+                HEADER.put(sheet, row, column, text)
+            elif column <= 2:  # process and grain
+                Cell(bold=column == 1).put(sheet, row, column, text)
+            else:
+                Cell(fill=YES_FILL if text.upper().startswith("X") else NO_FILL, centered=True).put(sheet, row, column, text)
+    Cell(boxed=False).put(sheet, len(table) + 2, 1, "X: can be filtered. —: cannot (reasons in bus-matrix.md)")
+    ready_to_print(sheet, "B2")
 
 
-def find_open_items(rows):
-    items = []
-    for row in rows:
-        reasons = []
-        if row["Status"] == "Pending":
-            reasons.append("Definition pending")
-        if "to be created" in row["Notes"].lower():
-            reasons.append("Column to be created in the model" if row["Type"] == "Calculated column"
-                           else "Depends on an object to be created in the model")
-        if reasons:
-            items.append({**row, "Reason": "; ".join(reasons)})
-    return items
+def fill_read_me(sheet, project: str, source: str, measures: list[dict]):
+    sheet.title = "Read me"
+    sheet.sheet_view.showGridLines = False
+    sheet.column_dimensions["A"].width, sheet.column_dimensions["B"].width = 22, 95
+    Cell(bold=True, size=15, boxed=False).put(sheet, 1, 1, project)
+    sheet["A1"].alignment = Alignment(wrap_text=False)
+
+    how_many = Counter(measure["Status"] for measure in measures)
+    lines = [
+        ("What this is", "The numbers of the report: what each one means, who decided it and where it appears."),
+        ("Rules approved in", source),
+        ("Generated on", date.today().isoformat()),
+        ("To change something", "Tell the BI team. This file is a copy, and the next one replaces it."),
+        None,
+        ("Measures", "Start here: every number, in business words."),
+        ("Open items", "What still needs a decision, or something to be created."),
+        ("Bus matrix", "Which numbers respond to which filters."),
+        ("Technical detail", "For the BI team."),
+        None,
+        *((status, how_many[status]) for status in STATUS_FILL),
+        ("Total", len(measures)),
+    ]
+    for row, line in enumerate(lines, 3):
+        if line:
+            Cell(bold=True, boxed=False, fill=STATUS_FILL.get(line[0])).put(sheet, row, 1, line[0])
+            Cell(boxed=False).put(sheet, row, 2, line[1])
 
 
 def main():
-    args = parse_args()
-    folder = Path(args.folder)
-    output = folder / "measure-catalog.xlsx"
-    columns, rows = read_catalog(folder / "measure-catalog.csv", args.delimiter)
+    options = argparse.ArgumentParser(description="Generates measure-catalog.xlsx for the business to read.")
+    options.add_argument("--project", default="Measure catalog", help="title of the first sheet")
+    options.add_argument("--source", default="AGENTS.md and the minutes of the project", help="where the rules were approved")
+    options.add_argument("--folder", type=Path, default=Path("context/silver"), help="where the files are")
+    options.add_argument("--delimiter", default=";", help="what separates the fields of the CSV")
+    chosen = options.parse_args()
 
-    wb = Workbook()
-    wb.active.title = "Read me"
-    write_read_me(wb.active, rows, args.project, args.source)
-    write_table(wb.create_sheet("Measures"), BUSINESS_COLUMNS, rows)
-    open_items = find_open_items(rows)
-    write_table(wb.create_sheet("Open items"), OPEN_ITEM_COLUMNS, open_items)
-    write_bus_matrix(wb.create_sheet("Bus matrix"), read_bus_matrix(folder / "bus-matrix.md"))
-    write_table(wb.create_sheet("Technical detail"),
-                [(c, 45 if c.startswith("DAX") else 22) for c in columns], rows)
+    measures = load_catalog(chosen.folder / "measure-catalog.csv", chosen.delimiter)
+    pending = [{**m, "Why it is open": why_open(m)} for m in measures if why_open(m)]
 
-    wb.save(output)
-    print(f"{output}: {len(rows)} measures, {len(open_items)} open items")
+    book = Workbook()
+    fill_read_me(book.active, chosen.project, chosen.source, measures)
+    add_list(book, "Measures", FOR_THE_BUSINESS, measures)
+    add_list(book, "Open items", FOR_THE_MEETING, pending)
+    add_matrix(book, load_matrix(chosen.folder / "bus-matrix.md"))
+    add_list(book, "Technical detail", list(CATALOG), measures)
+
+    target = chosen.folder / "measure-catalog.xlsx"
+    book.save(target)
+    print(f"{target}: {len(measures)} measures, {len(pending)} open items")
 
 
 if __name__ == "__main__":

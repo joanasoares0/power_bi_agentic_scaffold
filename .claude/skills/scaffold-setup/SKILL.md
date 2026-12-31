@@ -70,13 +70,13 @@ Then, with the answers:
 
 ### Block 5: settle the BPA rules before building
 
-The rules in `scripts/bpa/` came from another project, and some contradict the skills and the conventions. Left alone, they flag work that follows the team's own rules. Settle them now, right after the conventions, before the first table or page exists. Skip this block only if the team removes both `scripts/bpa/` and `bpa.yml`.
+The rules in `scripts/bpa/` are the general ones of Microsoft and FAB Inspector, and some contradict the skills and the conventions. Its `README.md` says which were changed here. Left alone, they flag work that follows the team's own rules. Settle them now, right after the conventions, before the first table or page exists. Skip this block only if the team removes both `scripts/bpa/` and `bpa.yml`.
 
 | Rule | Where it conflicts | Ask | If the team keeps its choice |
 |---|---|---|---|
-| `THEME_NAME` | Expects a theme name that starts with `Contoso`. `report-theme.json` is called `Project Theme` | What is the theme called? | Replace `Contoso` with the start of the theme name, and the number of characters compared (`7`) with its length |
 | `ENSURE_PAGES_DO_NOT_SCROLL_VERTICALLY` | Flags pages taller than 720. `CONVENTIONS.md` also offers 1920 × 1080 | Which page size? | Replace `720` with the chosen height |
-| `INTEGER_FORMATTING` | Accepts only `#,##0`, `#,0.0`, or formats with `$` or `%`. The skills use `#,0` and `#,0.00` | Which formats for whole numbers and money? | Add the approved formats to the rule |
+| `INTEGER_FORMATTING` | Accepts only `#,0`, `#,0.0`, or formats with `$` or `%`. The skills also use `#,0.00` | Which format for money? | Add the approved format to the rule |
+| `VISIBLE_OBJECTS_NEED_A_DESCRIPTION` | Flags every visible object with no description. `model-audit` (COL07) asks only where the meaning is not obvious. A **warning** | Describe everything, or only what is not obvious? | Everything: change COL07. Only what is not obvious: accept the warnings |
 | `PERCENTAGE_FORMATTING` | Accepts only `#,0.0%;-#,0.0%;#,0.0%`. The skills use `0.0%` | Which format for percentages? | Replace the accepted format |
 | `FIRST_LETTER_OF_OBJECTS_MUST_BE_CAPITALIZED` | Flags `fact_` and `dim_` | Follows from K3. Only option A conflicts | Leave tables with those prefixes out of the rule |
 | `ENSURE_TABLES_HAVE_RELATIONSHIPS` | Flags `_Measures` | Follows from K2. Only a `_Measures` table conflicts | Leave `_Measures` out of the rule |
@@ -101,7 +101,7 @@ Then, with the answers:
 
 - **Record the choice** in `CONVENTIONS.md`, row "CI/CD".
 - **`src/parameter.yml`:** it only works with `fabric-cicd`. Put it in the plan as **Remove** if the team does not deploy with `fabric-cicd`, or if no value changes between environments. Otherwise, adapt it.
-- **`deploy.py`, `refresh.py` and `.github/workflows/`:** in the plan, remove those the choice makes unnecessary. `pr-validation.yml` calls `bpa.yml`, `deploy.yml` and `test-data.yml`. If one of them goes, remove its job there too, with the `needs` that points to it: otherwise GitHub rejects the whole workflow.
+- **`deploy.py`, `refresh.py` and `.github/workflows/`:** in the plan, remove those the choice makes unnecessary. `scripts/fab_client.py` goes only when `deploy.py`, `refresh.py` and `test-data.py` have all gone. `.github/actions/fabric-setup/` goes only when no workflow uses it. `pr-validation.yml` calls `bpa.yml` and `deploy.yml`. If one of them goes, remove its job there too, with every `needs` and line of the `result` job that points to it: otherwise GitHub rejects the whole workflow.
 - **If the team has not decided:** record it as open, and remove nothing.
 
 The removals follow Step 4: listed, confirmed and only then deleted.
@@ -124,7 +124,9 @@ Go through every item:
 | `calendar-table` | There is no shared date table at the source | Period, language, holidays, fiscal year, weekend |
 | `dax-measures` | Measures are created through a modeling MCP | Where measures live (K1, K2), catalog or spec as the source |
 | `report-theme` | The team builds reports | Color tokens, fonts and `report-theme.json` |
-| `html-deneb-visuals` | Native visuals are not enough **and** custom visuals are allowed (block 8) | Palette, templates, allowed visuals. If only one of HTML or Deneb is allowed, remove the templates of the other |
+| `dax-performance` | Always recommended | Tools available: DAX Studio needs Windows |
+| `impact-analysis` | Always recommended | Whether the model is shared with other workspaces, and whether the team uses `fab` |
+| `html-deneb-visuals` | Native visuals are not enough (block 8) | Palette, templates, allowed visuals. If only one of HTML or Deneb is allowed, remove the templates of the other. If none is, keep only the SVG template: it needs no custom visual |
 | `dashboard-premium-powerbi` | The team wants custom executive visuals in Deneb **and** Deneb is allowed (block 8) | Visual style, colors, type |
 | `model-audit` | Always recommended | Rules that do not apply, severities. If custom visuals are not allowed, keep REP15 and remove REP16 |
 | `model-documentation` | There is a handover, or documentation is required | Sections, language |
@@ -133,7 +135,7 @@ Go through every item:
 | `deploy.py`, `refresh.py` | Deploying from code to Fabric | Item types, workspace, authentication |
 | `src/parameter.yml` | Optional. The team deploys with `fabric-cicd` **and** values change between environments. If not, remove it (block 9) | Parameter names and the value per environment. The keys (`DEV`, `PRD`) must match `ENVIRONMENT` in `.env` and in the workflows. No secrets |
 | `test-data.py`, `scripts/tests/` | The team deploys to Fabric. It checks that every measure evaluates, with nothing to write. `Tests.Run` adds the team's own tests | Whether tests are required (`REQUIRE_TESTS`), and who writes the first ones. See `scripts/tests/README.md` |
-| `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`: ask whether the team wants that |
+| `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`, `scripts/` or `.github/`: ask whether the team wants that, and who can approve it. Then ask an administrator to make `result` the required check of `main` |
 | `.github/commit_template.md` | Always | Keep only the chosen option. With option B, convert every message suggested in the skills (search for `commit` in `.claude/skills/`), and the types in the `commit-msg` hook if it is used |
 | `.claude/hooks/` | The team wants rules enforced, not only written | Python command, limits. Remove the examples nobody chose |
 | `docs/` and `context/` templates | Always | Sections, language |
