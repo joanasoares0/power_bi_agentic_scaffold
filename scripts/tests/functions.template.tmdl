@@ -1,6 +1,6 @@
-/// One test row. BLANK and zero are different results.
+/// One test row. BLANK and zero are different results: VARIANT keeps the value as it arrives, without converting it to a number.
 function 'Tests.IsEqual' =
-		(testName : STRING, expected : DOUBLE, actual : DOUBLE, tolerance : DOUBLE) =>
+		(testName : STRING, expected : SCALAR VARIANT, actual : SCALAR VARIANT, tolerance : DOUBLE) =>
 			ROW (
 			    "TestName", testName,
 			    "Expected", expected,
