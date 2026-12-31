@@ -1,0 +1,112 @@
+{
+  "description": "One measure against its target, with the months that explain it",
+  "width": { "signal": "denebContainer.width" },
+  "height": { "signal": "denebContainer.height" },
+  "padding": 0,
+  "autosize": "none",
+  "signals": [
+    { "name": "margin", "value": 16 },
+    { "name": "showMonths", "update": "width >= 380" },
+    { "name": "leftWidth", "update": "showMonths ? width * 0.42 - margin : width - 2 * margin" },
+    { "name": "rightStart", "update": "width * 0.42 + margin" },
+    { "name": "bigText", "update": "clamp(height * 0.2, 22, 44)" },
+    { "name": "barTop", "update": "margin + 30 + bigText" },
+    { "name": "goodFrom", "value": 1 },
+    { "name": "attentionFrom", "value": 0.9 },
+    { "name": "accent", "update": "pbiColor(0)" },
+    { "name": "ink", "value": "#1F2933" },
+    { "name": "inkSoft", "value": "#3E4C59" },
+    { "name": "track", "value": "#DCE3EA" }
+  ],
+  "data": [
+    { "name": "dataset" },
+    {
+      "name": "months",
+      "source": "dataset",
+      "transform": [
+        { "type": "filter", "expr": "isValid(datum['Actual']) || isValid(datum['Target'])" },
+        { "type": "formula", "as": "targetSoFar", "expr": "isValid(datum['Actual']) ? datum['Target'] : null" },
+        { "type": "collect", "sort": { "field": "Month Order" } }
+      ]
+    },
+    {
+      "name": "total",
+      "source": "months",
+      "transform": [
+        { "type": "aggregate", "fields": ["Actual", "targetSoFar", "Actual"], "ops": ["sum", "sum", "valid"], "as": ["actual", "target", "monthsWithData"] },
+        { "type": "filter", "expr": "datum.monthsWithData > 0" },
+        { "type": "formula", "as": "share", "expr": "datum.target > 0 ? datum.actual / datum.target : null" },
+        { "type": "formula", "as": "level", "expr": "datum.share === null ? 0 : datum.share >= goodFrom ? 3 : datum.share >= attentionFrom ? 2 : 1" },
+        { "type": "formula", "as": "word", "expr": "['No target', 'Below target', 'Attention', 'On target'][datum.level]" },
+        { "type": "formula", "as": "color", "expr": "[inkSoft, pbiColor('bad'), pbiColor('neutral'), pbiColor('good')][datum.level]" }
+      ]
+    }
+  ],
+  "scales": [
+    { "name": "month", "type": "band", "domain": { "data": "months", "field": "Month Order" }, "range": [{ "signal": "rightStart" }, { "signal": "width - margin" }], "padding": 0.25 },
+    { "name": "size", "domain": { "data": "months", "fields": ["Actual", "Target"] }, "range": [{ "signal": "height - margin - 18" }, { "signal": "margin" }], "zero": true, "nice": false }
+  ],
+  "marks": [
+    {
+      "type": "text", "name": "nothingToShow",
+      "encode": { "update": {
+        "text": { "signal": "length(data('total')) ? '' : 'No data for this selection'" },
+        "x": { "signal": "width / 2" }, "y": { "signal": "height / 2" }, "align": { "value": "center" }, "baseline": { "value": "middle" },
+        "font": { "value": "Segoe UI" }, "fontSize": { "value": 13 }, "fill": { "signal": "inkSoft" }
+      } }
+    },
+    {
+      "type": "group", "name": "reading", "from": { "data": "total" },
+      "encode": { "update": { "x": { "signal": "margin" }, "y": { "value": 0 } } },
+      "signals": [{ "name": "now", "update": "data('total')[0]" }],
+      "marks": [
+        {
+          "type": "text", "name": "title",
+          "encode": { "update": { "text": { "value": "<KPI>" }, "y": { "signal": "margin" }, "baseline": { "value": "top" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 13 }, "fill": { "signal": "inkSoft" }, "limit": { "signal": "leftWidth" } } }
+        },
+        {
+          "type": "text", "name": "value",
+          "encode": { "update": { "text": { "signal": "now ? pbiFormatAutoUnit(now.actual, '#,0.0') : ''" }, "y": { "signal": "margin + 20" }, "baseline": { "value": "top" }, "font": { "value": "Segoe UI Semibold" }, "fontSize": { "signal": "bigText" }, "fill": { "signal": "ink" } } }
+        },
+        {
+          "type": "rect", "name": "progressTrack",
+          "encode": { "update": { "y": { "signal": "barTop" }, "height": { "value": 6 }, "x": { "value": 0 }, "width": { "signal": "leftWidth" }, "fill": { "signal": "track" }, "opacity": { "signal": "now && now.share !== null ? 1 : 0" } } }
+        },
+        {
+          "type": "rect", "name": "progress",
+          "encode": { "update": { "y": { "signal": "barTop" }, "height": { "value": 6 }, "x": { "value": 0 }, "width": { "signal": "now && now.share !== null ? leftWidth * clamp(now.share, 0, 1) : 0" }, "fill": { "signal": "now ? now.color : track" } } }
+        },
+        {
+          "type": "text", "name": "status",
+          "encode": { "update": { "text": { "signal": "!now ? '' : now.share === null ? now.word : now.word + ', ' + pbiFormat(now.share, '0.0%')" }, "y": { "signal": "barTop + 14" }, "baseline": { "value": "top" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 13 }, "fill": { "signal": "ink" }, "limit": { "signal": "leftWidth" } } }
+        }
+      ]
+    },
+    {
+      "type": "rect", "name": "monthColumns", "from": { "data": "months" },
+      "encode": { "update": {
+        "x": { "scale": "month", "field": "Month Order" }, "width": { "scale": "month", "band": 1 },
+        "y": { "signal": "scale('size', datum['Actual'] || 0)" }, "y2": { "scale": "size", "value": 0 },
+        "fill": { "signal": "accent" }, "opacity": { "signal": "showMonths ? 1 : 0" },
+        "tooltip": { "signal": "{ 'Month': datum['Month'], 'Actual': isValid(datum['Actual']) ? pbiFormat(datum['Actual'], '#,0') : 'No data', 'Target': isValid(datum['Target']) ? pbiFormat(datum['Target'], '#,0') : 'No target' }" }
+      } }
+    },
+    {
+      "type": "rule", "name": "monthTargets", "from": { "data": "months" }, "interactive": false,
+      "encode": { "update": {
+        "x": { "scale": "month", "field": "Month Order", "offset": -2 }, "x2": { "scale": "month", "field": "Month Order", "band": 1, "offset": 2 },
+        "y": { "signal": "scale('size', datum['Target'] || 0)" }, "stroke": { "signal": "ink" }, "strokeWidth": { "value": 2 },
+        "opacity": { "signal": "showMonths && isValid(datum['Target']) ? 1 : 0" }
+      } }
+    },
+    {
+      "type": "text", "name": "monthNames", "from": { "data": "months" }, "interactive": false,
+      "encode": { "update": {
+        "text": { "signal": "slice(datum['Month'], 0, bandwidth('month') < 24 ? 1 : 3)" },
+        "x": { "scale": "month", "field": "Month Order", "band": 0.5 }, "y": { "signal": "height - margin" },
+        "align": { "value": "center" }, "font": { "value": "Segoe UI" }, "fontSize": { "value": 11 }, "fill": { "signal": "inkSoft" },
+        "opacity": { "signal": "showMonths ? 1 : 0" }
+      } }
+    }
+  ]
+}

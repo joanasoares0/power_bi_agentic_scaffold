@@ -1,0 +1,55 @@
+# Publishes src/ to the development workspace, refreshes the models and, if asked, tests them.
+# Called by pr-validation.yml, or started by hand. It has no trigger of its own: add one here if the team wants it.
+#
+# Needs: the DEV environment, with the variables AZURE_CLIENT_ID and AZURE_TENANT_ID. Setup: docs/pr-validation.md
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      test:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Also test the models after the refresh
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # to sign in to Azure without a stored password
+
+env:
+  WORKSPACE_NAME: WORKSPACE_DEV
+  ENVIRONMENT: DEV # which values of src/parameter.yml to use
+  AUTH: CLI
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: DEV
+    # The workspace is shared: one run at a time, from publishing to the end of the tests. The others wait in line.
+    # Keep the lock here and in test-data.yml, never in a workflow that calls them: it would wait for itself.
+    concurrency:
+      group: dev-workspace
+      cancel-in-progress: false
+      queue: max
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/fabric-setup
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+
+      - name: Publish
+        run: python scripts/deploy.py
+
+      - name: Refresh
+        run: python scripts/refresh.py
+
+      - name: Test
+        if: inputs.test
+        run: python scripts/test-data.py

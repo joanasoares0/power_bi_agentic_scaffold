@@ -1,0 +1,23 @@
+# Opens a pull request when an action or a Python package has a new version. Optional: delete this file if nobody will review them.
+#
+# pr-validation.yml does not deploy or test these pull requests, because Dependabot cannot sign in to Azure.
+# Before merging a new version of fabric-cicd or ms-fabric-cli, run deploy.yml by hand on its branch.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]

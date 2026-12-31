@@ -1,153 +1,191 @@
-# Reusable Guide: Process Matrix and Metrics Catalog
+---
+name: bus-matrix
+description: Defines the metrics of a Power BI project before any DAX exists. Keeps the bus matrix (which business process can be analyzed by which dimension) and the measure catalog, one row per measure with its definition, owner, source, valid dimensions and approval status, plus an Excel copy for the business to review. Use to define or change a metric or KPI, to build a bus matrix, measure catalog or metrics dictionary, to approve definitions, or to trace a number on a page back to who decided it.
+---
 
-This guide describes a general approach to documenting business processes, dimensions, metrics, and dependencies before implementing analytical calculations. 
-Adapt names, fields, and steps to each project's context.
+# Bus matrix and measure catalog
 
-## Principles
+A measure is cheap to write and expensive to disagree about. This skill settles the disagreement first: what the number means, who decided it, and what it can be sliced by. `dax-measures` then builds only what was approved here.
 
-- Define each metric and connect it to a business question before implementing it.
-- Use approved sources as the reference. Do not invent rules; record gaps as items requiring confirmation.
-- Use a versionable text catalog as the source of truth. Generate reader friendly versions from it, and do not edit generated files by hand.
-- Preserve traceability among definitions, calculations, source data, visualizations, and validation.
-- Distinguish base metrics, derived metrics, time intelligence calculations, and row level calculated attributes.
-- Treat business definitions as approval gates: implementation should begin only after the definition is approved and tied to a business question.
+> `fact_sales`, `dim_store`, `Invoiced Revenue` and the other names are **examples**. Use the project's. A finished set, from another business, is in `context/silver/example/`.
 
-## Source review order
+## The files
 
-1. Approved requirements and definitions, including acceptance criteria and each metric's intended destination.
-2. Decision records, meeting notes, and requests, for context and ownership of the rules.
-3. The data model and its relationships, to confirm table and field names and availability.
-4. The existing catalog, which should be updated while preserving identifiers and history rather than recreated.
+All in `context/silver/`:
 
-When sources conflict or a rule is incomplete, document the conflict or open question and request confirmation before treating it as approved.
+| File | Holds | Edited by |
+|---|---|---|
+| `measure-catalog.csv` | Every measure, one per row. **The one that counts** | This skill. `dax-measures` changes only `Status` |
+| `bus-matrix.md` | Processes, dimensions, and why some do not cross | This skill |
+| `measure-catalog.xlsx` | A copy of both, easier to read | Nobody: a script generates it |
 
-## 1. Identify processes and grain
+Text files show in a Git diff what changed in a definition. An Excel file does not: that is why it is only a copy.
 
-A business process is an event or activity the organization wants to measure. For each process, record:
+## What to read first
 
-- process name;
-- source table or dataset;
-- grain: the lowest level of detail at which records exist and the metric makes sense;
-- the date that places the process in time;
-- relevant exceptions, if any.
+| Source | Take from it |
+|---|---|
+| `AGENTS.md` | Definitions in force, pages of the report, acceptance criterion |
+| Minutes in `context/silver/` | Detail, and who asked for what |
+| `*.SemanticModel/definition/` | Real table and column names |
+| The current catalog, if there is one | What to **update**. Never start over: IDs and history would be lost |
 
-Add newly identified processes and flag those whose definitions have not yet been approved.
+If two sources disagree, ask. If none defines a measure, it still gets a row, as `Pending`, with the question in `Notes`. Filling the gap yourself is the one thing this skill must never do.
 
-## 2. Build the process and dimension matrix
+## 1. Draw the matrix
 
-Put processes in rows and dimensions in columns. Mark whether each process can be analyzed by each dimension. Record why a combination is invalid and document exceptions.
+**Rows: the processes.** A process is something that happens and is measured: a sale, a delivery, a payment. For each one, find its table, what one row is, and which date places it in time.
+
+| Process | Table | One row is | Date used |
+|---|---|---|---|
+| Sales | `fact_sales` | 1 item of an order | Order Date |
+| Delivery | `fact_sales` | 1 item that is delivered | Delivery Date (inactive relationship) |
+| Cash receipt | `fact_sales` + `dim_contract` | 1 item | Order Date + payment term, calculated in the measure |
+| Target | `fact_target` | 1 month × store | First day of the month |
+
+One table can serve several processes, as above. A process nobody mentioned but the data shows goes in too, marked for confirmation.
+
+**Columns: the dimensions.** Mark `X` where the process can be sliced, and `—` where it cannot:
+
+| Process | Grain | Calendar | Store | Product | Customer |
+|---|---|---|---|---|---|
+| Sales | Item | X | X | X | X |
+| Target | Month × store | X (month) | X | — ¹ | — ¹ |
+
+Every `—` has a note with its reason. While filling it in, look for these:
+
+- **A coarser grain.** A monthly target has an answer for March, not for the 14th.
+- **Two roads to the same dimension.** The store of the sale and the store where the salesperson is assigned are different answers. Write down which one is right.
+- **Shared dimensions.** A ratio between two processes (% of target) only works by the dimensions that both have.
+
+`bus-matrix.md` has four sections with fixed titles, because the Excel script looks for the second one:
 
 ```markdown
-| Process | Grain | Dimension A | Dimension B | Dimension C |
-|---|---|---|---|---|
-| Process 1 | Applicable grain | Yes | Yes | No |
-| Process 2 | Applicable grain | Yes | No | Yes |
+## 1. Business processes and grain
+## 2. The matrix
+## 3. Notes and exceptions
+## 4. Traceability
 ```
 
-Make the following explicit:
+## 2. List the measures
 
-- analysis limitations by dimension;
-- differences in grain among processes;
-- date rules and use of alternative relationships, when applicable;
-- shared dimensions that allow comparisons across processes.
-- dimensions that are conformed across processes and therefore support valid cross process comparisons.
+Look in three places: the approved definitions, each number planned for each page, and the comparisons people asked for (last month, last year, target).
 
-Add notes for every invalid combination and exception. Do not suggest comparisons the data model cannot support.
+- First the ones that read a table directly, then the ones that combine others.
+- Search the catalog before adding. The same calculation under a second name is a question for the business.
+- A name with two possible meanings gets a qualifier: Invoiced Revenue or Received Revenue, never "Revenue".
+- Variants follow one pattern, from `CONVENTIONS.md`: always `(LY)`, never sometimes `Last Year`.
+- A column calculated for each row (age band, days until delivery) also gets a row, with the type `Calculated column`.
 
-## 3. Identify metrics
+## 3. Fill in the catalog
 
-Start with base metrics, calculated directly from source data. Then document derived metrics and their dependencies.
+25 columns, in this order. The names cannot change: the script and `dax-measures` read them.
 
-Look for metrics in:
+**What it is**
 
-1. Approved definitions and requirements.
-2. Every visualization, report, or analytical product: each displayed value needs a traceable definition.
-3. Requested comparisons and analyses, such as prior periods, changes, percentages, and targets.
-4. Attributes that depend on individual records and may require row level columns or calculations.
-5. Every comparison explicitly requested, including the comparison period and rules for aligning periods (for example, comparing equal elapsed portions of two periods).
+| Column | Content | Example |
+|---|---|---|
+| `ID` | Permanent. A removed measure's ID is not given to another | `M07` |
+| `Measure` | The exact name in the model | `Received Revenue` |
+| `Type` | `Base measure`, `Derived measure`, `Time intelligence`, `Calculated column` or `Presentation` (color, status or HTML: no business rule) | `Base measure` |
+| `Process` | A row of the matrix | `Cash receipt` |
+| `Folder` | Display folder | `Revenue` |
+| `Business Definition` | One sentence that its owner would say | `What we expect to enter the bank, on the day the contract says` |
 
-Use clear names that are consistent with the adopted glossary. Distinguish similar terms when they represent different rules.
+**How it is calculated**
 
-## 4. Catalog structure
+| Column | Content | Example |
+|---|---|---|
+| `Calculation` | The steps, in words | `Adds Amount on the order date plus the payment term` |
+| `DAX (draft)` | A sketch, following `dax-standards.md` of `dax-measures` | `SUMX ( ... )` |
+| `Fact Table` | Where the data is | `fact_sales` |
+| `Columns Used` | `table[column]`, separated by commas | `fact_sales[Amount], dim_contract[Payment Term (days)]` |
+| `Measures Used` | Other measures it needs | |
 
-Keep one row per metric or calculated attribute. Depending on the project's needs, a catalog may include these fields:
+**How it can be used**
 
-| Field | Purpose |
+| Column | Content | Example |
+|---|---|---|
+| `Grain` | The finest level that still makes sense | `Day` |
+| `Valid Dimensions` | From the matrix | `Calendar, Store, Product` |
+| `Invalid Dimensions` | With the reason | |
+| `Additivity` | `Additive`, `Semi-additive` or `Non-additive` | `Additive` |
+| `Date Relationship` | Which date, and whether its relationship is inactive | `Calculated in the measure` |
+| `Filters and Exceptions` | What is left in or out. `Hidden` for helpers | `A forecast: not the money actually received` |
+| `Format` | Format string | `#,0.00` |
+
+**Why it exists**
+
+| Column | Content | Example |
+|---|---|---|
+| `Business Question` | What it answers | `How much comes in next month?` |
+| `Page` | Where it appears | `Finance` |
+| `Owner` | Who can change the definition | `Finance director` |
+| `Source` | Document and position | `Minutes 2026-01-31, 00:12:04` |
+| `Reference Value` | A number **from outside the model** to compare with | |
+| `Status` | See below | `Approved` |
+| `Notes` | Doubts and warnings | |
+
+Four things that go wrong:
+
+- **A column that does not exist yet:** write its future name, and `to be created` in `Notes`. The Excel lists it as an open item.
+- **Percentages, averages and distinct counts:** say in `Notes` that the total is not the sum of the rows.
+- **Reference values:** only from an approved source. A number read from the model proves nothing about the model.
+- **Personal data:** the catalog holds rules, never people.
+
+**File format:** `;` between fields, every field in double quotes, quotes inside a field doubled (`""Fees""`), UTF-8 with BOM, sorted by `ID`. Excel then opens it correctly where the comma is the decimal separator. Elsewhere `,` also works: tell the script with `--delimiter ","`.
+
+### Status
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Approved: the owner agrees
+    Approved --> Created: dax-measures builds it
+    Created --> Validated: a person confirms the number
+    Approved --> Pending: the definition changes
+    Created --> Pending: the definition changes
+    Validated --> Pending: the definition changes
+```
+
+- This skill sets `Pending` and `Approved`. `dax-measures` sets `Created` and `Validated`.
+- **When the measure is already in the model** and its definition changes, add `In review since YYYY-MM-DD: <what changed>` to `Notes`, and remove it once approved. `model-audit` needs it to know that the difference is being handled.
+
+## 4. Follow each number both ways
+
+| From | To | A gap means |
+|---|---|---|
+| Page | Measures | The page cannot be built yet |
+| Measure | Page | Nobody asked for it, or a page is missing |
+| Definition in `AGENTS.md` | Measures | An approved rule was forgotten |
+
+Record it in section 4 of `bus-matrix.md`.
+
+## The Excel for the business
+
+Generate it after **every** change to the CSV or the matrix, and commit the three files together:
+
+```bash
+python .claude/skills/bus-matrix/generate_excel.py --project "<Project name>" --source "<Minutes, date and who approved them>"
+```
+
+| Sheet | For |
 |---|---|
-| Identifier | Stable code that is never reused |
-| Name | Exact name used in the model or product |
-| Type | Calculation category |
-| Process | Associated business process |
-| Group | Display folder or grouping |
-| Business definition | Meaning in clear language |
-| Calculation | Step by step description of the rule |
-| Draft expression | Technical draft, if useful |
-| Source data | Required tables and columns |
-| Dependencies | Metrics or objects used by this calculation |
-| Grain | Lowest level at which the metric makes sense |
-| Valid dimensions | Dimensions that can filter the metric |
-| Invalid dimensions | Dimensions that do not apply, and why |
-| Additivity | Additive, semi additive, or non additive |
-| Time rule | Date used and applicable relationship |
-| Filters and exceptions | What is included, excluded, and handled specially |
-| Format | Display format |
-| Business question | Question the metric answers |
-| Destination | Report, page, product, or intended use |
-| Owner | Person or role that approves the definition |
-| Source | Origin of the rule or decision |
-| Validation reference | Control value, when available |
-| Status | For example: pending, approved, implemented, or validated |
-| Notes | Additional information |
+| `Read me` | What this is, where the rules come from, how many measures in each status |
+| `Measures` | The business: definitions, questions and owners, with no DAX |
+| `Open items` | The next meeting: what is pending or depends on something to be created |
+| `Bus matrix` | What can be filtered by what |
+| `Technical detail` | The BI team: all the columns |
 
-For catalogs with detailed technical needs, also capture the exact fact/source table, the exact source columns, related measures used, the date relationship (including whether an inactive or alternate relationship is required), additive behavior, and a reference value for validation. A field for each of these may be added when it improves review or implementation.
+- It needs `openpyxl`, from `scripts/requirements.txt`. Other options: `--folder` and `--delimiter`.
+- An error in the script is an error in the CSV. Fix it there.
+- Comments that people write in their copy come back to the CSV by hand. Then generate it again.
 
-### Catalog entry rules
+## Gate: how to deliver
 
-- Confirm table and column names against the model. If an object does not yet exist, identify it as required and record the open item.
-- List only columns that exist in the model as existing source columns. If a column or model object must be created, label it as a planned object and call it out in the notes and open items.
-- Clarify ambiguous terms in metric names.
-- Use the approved business glossary and avoid unexplained abbreviations. Where a broad term can mean different things, name the distinction explicitly in the metric (for example, gross versus collected revenue, or forecast versus actual).
-- For non additive metrics, such as averages, percentages, and distinct counts, state that the total is not the sum of the rows.
-- Use reference values only when approved; do not make up validation numbers.
-- Do not include personal data in the catalog. Record only the necessary rules, following the project's data policies.
-- Describe the business rule, calculation, inclusions, exclusions, date basis, and grain in enough detail that a reviewer can determine what the measure means without reading its implementation expression.
-
-## 5. File formats and maintenance
-
-- Choose a versionable text format as the source of truth and document its delimiter, encoding, quoting conventions, and sort order.
-- Set text-file conventions for the intended tools and locale. For a delimited file opened in spreadsheet software, explicitly choose a delimiter and encoding; quoting all text fields and consistently escaping embedded quotes can reduce import errors. Use a byte order mark only when needed for compatibility with the target tools.
-- Keep stable identifiers unique and never reuse an identifier after removal. Use a deterministic sort order, such as identifier order.
-- Document the expression language and argument separator expected by the target platform so drafts are interpreted consistently.
-- Generate spreadsheets or reader friendly documents from the text source. Keep generation repeatable and avoid editing the output manually.
-- Include only audience appropriate fields in the reader version. Keep technical expressions and source details in the technical view.
-- A useful generated workbook can include: a read me sheet with purpose, sources, generation date, edit guidance, and status counts; a business facing view; an open items or pending approvals view; the process and dimension matrix; and a technical detail view containing the full catalog.
-- Keep the business facing view focused on meaning, questions answered, calculation, filters, ownership, status, and approved validation references. Omit implementation expressions and low level column names from that view when they would distract its audience.
-- Make pending or blocked metrics easy to review, including items that depend on missing fields or other objects.
-- Use consistent presentation defaults where appropriate, such as readable typography, filters, frozen headers, wrapped long text, clear status indicators, and print settings suited to the table width. Treat colors and layout as generator configuration.
-- If generation fails, fix the source or generation process; do not work around it by manually creating a conflicting output.
-- Record comments received in reader files back in the source of truth.
-- Regenerate outputs whenever the source or matrix changes so the files remain synchronized.
-- Make layout changes in the generator, not in the generated file.
-- Check that the generated record count matches the source catalog and that every expected section or sheet was produced.
-
-## 6. Traceability and review
-
-Before delivery, check both directions:
-
-- each page, report, or analytical product has the metrics it needs;
-- each metric has a destination or a reason for being unused;
-- each approved definition is represented in the catalog;
-- each metric points to the correct sources and dependencies;
-- grain, valid dimensions, dates, filters, and exceptions are consistent with the model.
-- each metric's calculation and source fields can support its stated business definition;
-- reference values used for validation have an approved source and are not being treated as business definitions.
-
-## 7. Approval and delivery workflow
-
-1. Create or update the process and dimension matrix and the text catalog. Read the existing catalog first and update it rather than rebuilding it from scratch.
-2. Generate reader versions after any change to the catalog or matrix. Confirm the record count matches the source and verify the generated sections, status totals, and pending items.
-3. Present a short summary of the matrix and a concise metric table, such as identifier, name, business definition, destination, and status.
-4. List all items requiring confirmation: pending metrics, ambiguous rules, missing model objects or columns, and unsupported or invalid dimension combinations.
-5. When updating a catalog, summarize added metrics, changed definitions, and removed items. A changed definition for an already implemented metric should be handled as a change request and identify dependent calculations that need review or rebuilding.
-6. Keep unapproved items visibly pending. After approval, update their status in the source catalog, regenerate reader versions, and release only approved items for implementation.
-7. Record the change in version control with a descriptive commit message.
+1. Write the files, run the script, and compare the number of measures it prints with the rows of the CSV.
+2. In the chat, show the matrix and a short list: **ID, Measure, Definition, Page, Status**.
+3. Under **"I need your confirmation"**, list what is pending, what is ambiguous and which columns do not exist.
+4. On an update, say what was added, changed and removed. **For a changed definition of a measure that already exists, name the DAX to redo and the pages where the number will move.**
+5. After the approval, and only then: `Approved` in the CSV, new Excel.
+6. Suggest the commit: `:brain: knowledge: add bus matrix and measure catalog`.

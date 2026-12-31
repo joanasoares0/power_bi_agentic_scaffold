@@ -1,0 +1,27 @@
+#!/bin/sh
+# Blocks commits with secrets files, Power BI local files or very large files.
+MAX_MB=10
+
+problems=$(
+  git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR |
+  while IFS= read -r file; do
+    case "${file##*/}" in
+      (.env.example) ;;
+      (.env|.env.*) echo "Blocked: $file may contain secrets." ;;
+    esac
+    case "/$file" in
+      (*/.pbi/cache.abf*) echo "Blocked: $file holds a copy of the imported data." ;;
+      (*/.pbi/localSettings.json) echo "Blocked: $file is a personal settings file." ;;
+    esac
+    size=$(git cat-file -s ":$file" 2>/dev/null || echo 0)
+    if [ "$size" -gt $((MAX_MB * 1024 * 1024)) ]; then
+      echo "Blocked: $file is larger than $MAX_MB MB."
+    fi
+  done
+)
+
+if [ -n "$problems" ]; then
+  echo "$problems"
+  echo "To take a file out of the commit: git restore --staged <file>"
+  exit 1
+fi

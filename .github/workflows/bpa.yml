@@ -1,0 +1,27 @@
+# Best practice checks on every semantic model and report in src/. An error fails the run, a warning does not.
+# Needs no secrets and no workspace: it only reads the files.
+name: bpa
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bpa:
+    runs-on: windows-latest # the tools only exist for Windows
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      # The tools are downloaded again when bpa.ps1 changes
+      - uses: actions/cache@v5
+        with:
+          path: scripts/bpa/_tools
+          key: bpa-tools-${{ hashFiles('scripts/bpa/bpa.ps1') }}
+
+      - name: Check models and reports
+        shell: pwsh
+        run: ./scripts/bpa/bpa.ps1 -src ./src

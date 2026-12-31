@@ -1,0 +1,120 @@
+# Decides whether a pull request to main can be merged. The logic, the setup and how to read a failure: docs/pr-validation.md
+#
+#   changes -> bpa -> deploy (publish, refresh, test) -> result
+#
+# To protect main, make "result" a required check, and only that one. The other jobs are skipped
+# when they are not needed, and GitHub counts a skipped check as passed, even if it was skipped because of a failure.
+#
+# What runs:
+#   Draft                                      nothing, until it is ready for review
+#   No change in src/, scripts/ or .github/    only "changes" and "result"
+#   No model or report in src/ yet             only "changes" and "result"
+#   From a fork, or from Dependabot            no deployment: they cannot sign in to Azure
+#   Started by hand                            no deployment, unless "deploy" is ticked
+#
+# The deployment runs the code of the pull request with the credentials of the DEV environment.
+# If not everyone who can push should have that access, add required reviewers to the environment.
+name: PR validation
+
+on:
+  # No "paths" here: a required check of a workflow that did not start stays pending and blocks the merge
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Also publish to the development workspace, refresh and test
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      validate: ${{ steps.look.outputs.validate }}
+      deploy: ${{ steps.look.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2 # the merge commit and its parents, to compare with main
+
+      - id: look
+        name: See what there is to validate
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          CAN_SIGN_IN: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
+          ASKED_TO_DEPLOY: ${{ inputs.deploy }}
+        run: |
+          validate=true
+          deploy=true
+
+          if [ -z "$(git ls-files 'src/*.SemanticModel/*' 'src/*.Report/*')" ]; then
+            echo "::notice::There is no model or report in src/: nothing to validate"
+            validate=false
+          elif [ "$EVENT" = pull_request ] && git diff --quiet HEAD^1 HEAD -- src scripts .github; then
+            echo "::notice::Nothing changed in src/, scripts/ or .github/: nothing to validate"
+            validate=false
+          fi
+
+          if [ "$validate" = false ]; then
+            deploy=false
+          elif [ "$EVENT" = pull_request ] && [ "$CAN_SIGN_IN" != true ]; then
+            echo "::warning::Not deployed and not tested: a pull request from a fork or from Dependabot cannot sign in to Azure"
+            deploy=false
+          elif [ "$EVENT" != pull_request ] && [ "$ASKED_TO_DEPLOY" != true ]; then
+            deploy=false
+          fi
+
+          echo "validate=$validate" >> "$GITHUB_OUTPUT"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
+  bpa:
+    needs: changes
+    if: needs.changes.outputs.validate == 'true'
+    uses: ./.github/workflows/bpa.yml
+
+  deploy:
+    needs: [changes, bpa]
+    if: needs.changes.outputs.deploy == 'true'
+    permissions: # a called workflow cannot have more than its caller gives it
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      test: true
+
+  # Always runs, and compares what should have happened with what did
+  result:
+    needs: [changes, bpa, deploy]
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Decide
+        shell: bash
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          VALIDATE: ${{ needs.changes.outputs.validate }}
+          DEPLOY: ${{ needs.changes.outputs.deploy }}
+          BPA_RESULT: ${{ needs.bpa.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+        run: |
+          failed=0
+          check() { # name, whether it was needed, result
+            echo "$1: needed=$2, result=$3"
+            if [ "$2" = true ] && [ "$3" != success ]; then
+              echo "::error::$1 was needed and ended as: $3"
+              failed=1
+            fi
+          }
+          check changes true "$CHANGES"
+          check bpa "$VALIDATE" "$BPA_RESULT"
+          check "deploy and test" "$DEPLOY" "$DEPLOY_RESULT"
+          exit $failed

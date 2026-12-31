@@ -1,0 +1,16 @@
+# Values that change between environments. deploy.py applies them on the way to the workspace: src/ is not changed.
+# How it works: https://microsoft.github.io/fabric-cicd/latest/how_to/parameterization/
+#
+# Example: a model with a Power Query parameter called ServerName, saved in definition/expressions.tmdl as
+#   expression ServerName = "sql-dev.example.com" meta [...]
+# Only the text matched by the parentheses is replaced. The keys (DEV, PRD) are the values of ENVIRONMENT.
+# Never put a password or a token here.
+
+find_replace:
+  - find_value: 'expression\s+ServerName\s*=\s*"([^"]*)"'
+    is_regex: "true"
+    item_type: SemanticModel
+    file_path: "**/expressions.tmdl"
+    replace_value:
+      DEV: sql-dev.example.com
+      PRD: sql-prd.example.com

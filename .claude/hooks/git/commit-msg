@@ -1,0 +1,22 @@
+#!/bin/sh
+# Checks the first line of the message against .github/commit_template.md.
+# Keep the line with the pattern the team chose, and delete the other.
+TYPES='setup|knowledge|agents|spec|model|measures|report|test|docs|deploy|chore'
+# TYPES='init|feat|fix|docs|test|perf|refactor|style|build|ci|chore|raw|cleanup|remove|revert|security'
+
+first_line=$(head -n 1 "$1")
+
+case "$first_line" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*) exit 0 ;;
+esac
+
+# Optional emoji (code or symbol), type, optional (scope), optional !, colon, description.
+if printf '%s\n' "$first_line" | LC_ALL=C grep -Eq "^(:[a-z0-9_+-]+: |[^ -~]+ )?($TYPES)(\([^)]+\))?!?: .+"; then
+  exit 0
+fi
+
+echo "Commit message outside the pattern: $first_line"
+echo "Expected:  :emoji: type(optional scope): description"
+echo "Types:     $TYPES"
+echo "See .github/commit_template.md"
+exit 1

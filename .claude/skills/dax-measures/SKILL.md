@@ -1,246 +1,207 @@
-# Reusable Guide: Process Matrix and Metrics Catalog
+---
+name: dax-measures
+description: Builds the approved rows of the measure catalog (context/silver/measure-catalog.csv) in a Power BI model, as measures, calculated columns or calculation group items, through the Power BI MCP server or by editing TMDL. Checks the DAX before creating it, builds in dependency order, compares the results with the reference values and updates the status in the catalog. Use to create, change or verify a DAX measure or calculated column, including averages, percentages, target, growth, previous month or year, and calculation groups. A measure that is not in the catalog goes through bus-matrix first.
+---
 
-This guide describes a general approach to documenting business processes, dimensions, metrics, and dependencies before implementing analytical calculations. Adapt names, fields, and steps to each project's context.
+# DAX measures
 
-## Principles
+`bus-matrix` decides what a number means. This skill makes the model calculate exactly that, and proves it.
 
-- Define each metric and connect it to a business question before implementing it.
-- Use approved sources as the reference. Do not invent rules; record gaps as items requiring confirmation.
-- Use a versionable text catalog as the source of truth. Generate reader friendly versions from it, and do not edit generated files by hand.
-- Preserve traceability among definitions, calculations, source data, visualizations, and validation.
-- Distinguish base metrics, derived metrics, time intelligence calculations, and row level calculated attributes.
-- Treat business definitions as approval gates: implementation should begin only after the definition is approved and tied to a business question.
+**The catalog and the model always say the same.** So there are no extra measures "that could be useful", no quiet corrections, no better formulas. If a draft is wrong, stop, show why, and correct the catalog first.
 
-## Source review order
+> `fact_sales`, `Invoiced Revenue` and the other names are **examples**. Use the project's.
 
-1. Approved requirements and definitions, including acceptance criteria and each metric's intended destination.
-2. Decision records, meeting notes, and requests, for context and ownership of the rules.
-3. The data model and its relationships, to confirm table and field names and availability.
-4. The existing catalog, which should be updated while preserving identifiers and history rather than recreated.
+| Also read | When |
+|---|---|
+| [dax-standards](./references/dax-standards.md) | **Before writing or reviewing any DAX** |
+| [dax-patterns](./references/dax-patterns.md) | Variance, pace, status color, ranking, LTV, churn, RFM |
 
-When sources conflict or a rule is incomplete, document the conflict or open question and request confirmation before treating it as approved.
+**No catalog in the project?** Propose creating one. If the person prefers not to, the approved spec does its job, and everything else here still applies.
 
-## 1. Identify processes and grain
+## 1. Which way to write
 
-A business process is an event or activity the organization wants to measure. For each process, record:
+Look at the row "MCP server" in `CONVENTIONS.md`.
 
-- process name;
-- source table or dataset;
-- grain: the lowest level of detail at which records exist and the metric makes sense;
-- the date that places the process in time;
-- relevant exceptions, if any.
+| | Local MCP (default) | No MCP | Remote MCP |
+|---|---|---|---|
+| **Writes to** | The model open in Desktop | The TMDL files | Edit the files as in "No MCP" |
+| **Desktop** | Open, refreshed | **Closed** | – |
+| **In the files when** | The person saves | At once | At once |
+| **The DAX is tested** | Before creating it | Later, by the person, in Desktop | In the development workspace, after publishing |
 
-Add newly identified processes and flag those whose definitions have not yet been approved.
+The rest of this skill describes the local MCP. What changes without it is in [Without MCP](#without-mcp).
 
-## 2. Build the process and dimension matrix
+## 2. Check that the model is ready
 
-Put processes in rows and dimensions in columns. Mark whether each process can be analyzed by each dimension. Record why a combination is invalid and document exceptions.
+1. **Branch,** never `main`.
+2. **The right model.** `ListLocalInstances`, then `Connect`. With two Desktops open, ask which one.
+3. **`AGENTS.md` and the whole CSV.** Doubled quotes are single ones (`""Fees""` is `"Fees"`). The Excel is only a copy. If the two disagree about a rule, stop and ask.
+4. **What the measures need exists:**
+   - [ ] each table and column in `Columns Used`, letter by letter;
+   - [ ] the inactive relationships, and they are still inactive;
+   - [ ] a Calendar that reaches the last date needed, including dates calculated in the future.
+5. **What is already there:** measures to update instead of creating again, and measures that calculate the same under another name.
 
-```markdown
-| Process | Grain | Dimension A | Dimension B | Dimension C |
-|---|---|---|---|---|
-| Process 1 | Applicable grain | Yes | Yes | No |
-| Process 2 | Applicable grain | Yes | No | Yes |
+Something missing is fixed by `data-modeling` or `calendar-table`. Do not work around it in DAX.
+
+## 3. Choose the rows
+
+| `Status` | Do |
+|---|---|
+| `Approved` | Build it, or update it if it exists with an older definition |
+| `Pending` | Leave it out, and say which question is open |
+| `Created` | Nothing. Offer to validate it |
+| `Validated` | Nothing. A change starts in `bus-matrix` |
+
+An approved measure that uses a pending one waits with it.
+
+## 4. Choose the table
+
+Decisions K1 and K2 in `CONVENTIONS.md`. **If they are open, stop and ask.** The result is the **home table** of the measures.
+
+| Linked to Fabric IQ? | Home table |
+|---|---|
+| **No** | One table only for measures, `_Measures` |
+| **Yes** | The table that each measure describes. **No `_Measures`** |
+
+An existing model keeps what it has. If that contradicts the decision, show it and propose moving the measures (`measure_operations` → `Move`, which does not break the visuals).
+
+**With `_Measures`,** if it does not exist yet:
+
+1. Create a calculated table with the expression `ROW ( "Measures", BLANK () )` and a description.
+2. Hide its only column. With a measure in it, the table gets its own icon and goes to the top of the list.
+3. No relationships.
+
+**In the tables they describe:** a base measure goes to its `Fact Table`. A ratio goes with its numerator. A count of customers goes to the customer table.
+
+**In both cases,** a calculated column stays in the table whose rows it describes.
+
+## 5. From the catalog to the object
+
+| In the catalog | In the model |
+|---|---|
+| `Measure` | The name, with no change: other measures call it by that name |
+| `Folder` | `displayFolder` |
+| `Format` | `formatString`. Text measures have none |
+| `Business Definition` | `description`. People see it when they point to the measure |
+| `ID` | An annotation called `CatalogID` |
+| `Hidden` in `Filters and Exceptions` | `isHidden` |
+| `DAX (draft)` | The expression, after section 6 |
+
+| `Type` | Create it as |
+|---|---|
+| `Base measure`, `Derived measure` | Measure |
+| `Presentation` | Measure, in its own folder. The description says which visual uses it |
+| `Time intelligence` | Item of the calculation group if it uses `SELECTEDMEASURE ()`. Otherwise, measure |
+| `Calculated column` | Column. Numbers: `summarizeBy: none`. Yes / No / not applicable: **text**, because a true/false column turns blank into "false" |
+
+## 6. Prepare and test the DAX
+
+1. **Break the draft into lines:** one variable per line, functions in capitals. A formula in a single line does not get reviewed.
+2. **Keep its logic.**
+3. **Test it without creating it:** `dax_query_operations` → `Validate`, with the measures it needs in the same `DEFINE`:
+
+```dax
+DEFINE
+    MEASURE _Measures[Orders] = DISTINCTCOUNT ( fact_sales[Order ID] )
+    MEASURE _Measures[Average Ticket] = DIVIDE ( [Invoiced Revenue], [Orders] )
+EVALUATE
+    SUMMARIZECOLUMNS ( 'Calendar'[Year], "Average Ticket", [Average Ticket] )
 ```
 
-Make the following explicit:
+A calculated column can only be tested by creating it.
 
-- analysis limitations by dimension;
-- differences in grain among processes;
-- date rules and use of alternative relationships, when applicable;
-- shared dimensions that allow comparisons across processes.
-- dimensions that are conformed across processes and therefore support valid cross process comparisons.
+**It looks like a mistake, and it is not.** Before you "correct" one of these, read the definition again:
 
-Add notes for every invalid combination and exception. Do not suggest comparisons the data model cannot support.
-
-## 3. Identify metrics
-
-Start with base metrics, calculated directly from source data. Then document derived metrics and their dependencies.
-
-Look for metrics in:
-
-1. Approved definitions and requirements.
-2. Every visualization, report, or analytical product: each displayed value needs a traceable definition.
-3. Requested comparisons and analyses, such as prior periods, changes, percentages, and targets.
-4. Attributes that depend on individual records and may require row level columns or calculations.
-5. Every comparison explicitly requested, including the comparison period and rules for aligning periods (for example, comparing equal elapsed portions of two periods).
-
-Use clear names that are consistent with the adopted glossary. Distinguish similar terms when they represent different rules.
-
-## 4. Catalog structure
-
-Keep one row per metric or calculated attribute. Depending on the project's needs, a catalog may include these fields:
-
-| Field | Purpose |
+| In the draft | Reason |
 |---|---|
-| Identifier | Stable code that is never reused |
-| Name | Exact name used in the model or product |
-| Type | Calculation category |
-| Process | Associated business process |
-| Group | Display folder or grouping |
-| Business definition | Meaning in clear language |
-| Calculation | Step by step description of the rule |
-| Draft expression | Technical draft, if useful |
-| Source data | Required tables and columns |
-| Dependencies | Metrics or objects used by this calculation |
-| Grain | Lowest level at which the metric makes sense |
-| Valid dimensions | Dimensions that can filter the metric |
-| Invalid dimensions | Dimensions that do not apply, and why |
-| Additivity | Additive, semi additive, or non additive |
-| Time rule | Date used and applicable relationship |
-| Filters and exceptions | What is included, excluded, and handled specially |
-| Format | Display format |
-| Business question | Question the metric answers |
-| Destination | Report, page, product, or intended use |
-| Owner | Person or role that approves the definition |
-| Source | Origin of the rule or decision |
-| Validation reference | Control value, when available |
-| Status | For example: pending, approved, implemented, or validated |
-| Notes | Additional information |
+| `DISTINCTCOUNT` of the order, instead of counting rows | One order has several rows |
+| The amount charged, instead of price × quantity | Discounts. The price list is not revenue |
+| No filter for active contracts | Contracts that ended also sold |
+| Age without `DATEDIFF ( ..., YEAR )` | It counts changes of year, not birthdays |
+| Blank for small groups | Privacy limit of `AGENTS.md` |
+| `USERELATIONSHIP` in some measures only | They follow another date. What has not happened yet has no such date |
 
-For catalogs with detailed technical needs, also capture the exact fact/source table, the exact source columns, related measures used, the date relationship (including whether an inactive or alternate relationship is required), additive behavior, and a reference value for validation. A field for each of these may be added when it improves review or implementation.
+## 7. Build in rounds
 
-### Catalog entry rules
+One round at a time, each in one transaction (`useTransaction: true`): it goes in complete or not at all. **Check it before starting the next.** A mistake in a base measure appears again in everything built on it.
 
-- Confirm table and column names against the model. If an object does not yet exist, identify it as required and record the open item.
-- List only columns that exist in the model as existing source columns. If a column or model object must be created, label it as a planned object and call it out in the notes and open items.
-- Clarify ambiguous terms in metric names.
-- Use the approved business glossary and avoid unexplained abbreviations. Where a broad term can mean different things, name the distinction explicitly in the metric (for example, gross versus collected revenue, or forecast versus actual).
-- For non additive metrics, such as averages, percentages, and distinct counts, state that the total is not the sum of the rows.
-- Use reference values only when approved; do not make up validation numbers.
-- Do not include personal data in the catalog. Record only the necessary rules, following the project's data policies.
-- Describe the business rule, calculation, inclusions, exclusions, date basis, and grain in enough detail that a reviewer can determine what the measure means without reading its implementation expression.
+| Round | What | Move on if |
+|---|---|---|
+| 1 | Calculated columns, in order of dependency | Rows per value: only expected values, and blanks only where they make sense |
+| 2 | Measures that read the tables | **The one in the acceptance criterion gives the exact value. If not, stop everything** |
+| 3 | Ratios and combinations | Parts of a whole are between 0% and 100%. The total makes sense, not only the rows |
+| 4 | Targets | A closed month shows the full target, an open one shows its share, and a day shows nothing |
+| 5 | Growth between comparable units | A new store is not in it, and shows blank instead of infinity |
+| 6 | Calculation group | An open month is compared with the same days, not with a complete month |
 
-## 5. File formats and maintenance
+After each round:
 
-- Choose a versionable text format as the source of truth and document its delimiter, encoding, quoting conventions, and sort order.
-- Set text-file conventions for the intended tools and locale. For a delimited file opened in spreadsheet software, explicitly choose a delimiter and encoding; quoting all text fields and consistently escaping embedded quotes can reduce import errors. Use a byte order mark only when needed for compatibility with the target tools.
-- Keep stable identifiers unique and never reuse an identifier after removal. Use a deterministic sort order, such as identifier order.
-- Document the expression language and argument separator expected by the target platform so drafts are interpreted consistently.
-- Generate spreadsheets or reader friendly documents from the text source. Keep generation repeatable and avoid editing the output manually.
-- Include only audience appropriate fields in the reader version. Keep technical expressions and source details in the technical view.
-- A useful generated workbook can include: a read me sheet with purpose, sources, generation date, edit guidance, and status counts; a business facing view; an open items or pending approvals view; the process and dimension matrix; and a technical detail view containing the full catalog.
-- Keep the business facing view focused on meaning, questions answered, calculation, filters, ownership, status, and approved validation references. Omit implementation expressions and low level column names from that view when they would distract its audience.
-- Make pending or blocked metrics easy to review, including items that depend on missing fields or other objects.
-- Use consistent presentation defaults where appropriate, such as readable typography, filters, frozen headers, wrapped long text, clear status indicators, and print settings suited to the table width. Treat colors and layout as generator configuration.
-- If generation fails, fix the source or generation process; do not work around it by manually creating a conflicting output.
-- Record comments received in reader files back in the source of truth.
-- Regenerate outputs whenever the source or matrix changes so the files remain synchronized.
-- Make layout changes in the generator, not in the generated file.
-- Check that the generated record count matches the source catalog and that every expected section or sheet was produced.
+- look for objects in error. A measure can be saved and be broken;
+- add a row to `Tests.Run`, if the project has it, for each new measure;
+- show the result: **Measure | Filter | Expected, and from where | Obtained | Match?**
 
-## 6. Traceability and review
+"About 60 thousand" in a meeting is an order of magnitude. It helps to notice an absurd value, and it does not validate one.
 
-Before delivery, check both directions:
+**Privacy.** Every query returns totals: by month, store, category. Never by person, not even the "top 10 just to check". To check a calculated column, count rows by value.
 
-- each page, report, or analytical product has the metrics it needs;
-- each metric has a destination or a reason for being unused;
-- each approved definition is represented in the catalog;
-- each metric points to the correct sources and dependencies;
-- grain, valid dimensions, dates, filters, and exceptions are consistent with the model.
-- each metric's calculation and source fields can support its stated business definition;
-- reference values used for validation have an approved source and are not being treated as business definitions.
+## 8. Calculation group
 
-## 7. Approval and delivery workflow
+For the items that use `SELECTEDMEASURE ()`. Read "Calculation groups" in `data-modeling` (`references/advanced-features.md`) first: **the first group changes the behavior of the whole model.**
 
-1. Create or update the process and dimension matrix and the text catalog. Read the existing catalog first and update it rather than rebuilding it from scratch.
-2. Generate reader versions after any change to the catalog or matrix. Confirm the record count matches the source and verify the generated sections, status totals, and pending items.
-3. Present a short summary of the matrix and a concise metric table, such as identifier, name, business definition, destination, and status.
-4. List all items requiring confirmation: pending metrics, ambiguous rules, missing model objects or columns, and unsupported or invalid dimension combinations.
-5. When updating a catalog, summarize added metrics, changed definitions, and removed items. A changed definition for an already implemented metric should be handled as a change request and identify dependent calculations that need review or rebuilding.
-6. Keep unapproved items visibly pending. After approval, update their status in the source catalog, regenerate reader versions, and release only approved items for implementation.
-7. Record the change in version control with a descriptive commit message.
+1. Create the group (e.g. `Period Comparison`), its column and its items, in the order of the catalog, with description and `CatalogID`.
+2. Percentage items have their own format (`formatStringExpression`: `"0.0%"`). The others keep the format of the measure.
+3. Tell the person: columns stop being added up automatically in visuals (`discourageImplicitMeasures`).
+4. The group applies to **any** measure, not only to those in the catalog. Say in its description which ones it was made for.
+5. Test measures that return text, measures with dynamic format, and two items selected together.
 
-## 8. Implement approved calculations in a semantic model
+## Without MCP
 
-Treat the approved catalog as the implementation contract. Implement only catalogued, approved items. Do not add a convenient calculation, change a business rule, or alter an expression's logic during implementation. If the catalog conflicts with governing requirements or the semantic model, pause and resolve the discrepancy with the owner; update the source definition before changing the model.
+Write the measure in the file of its home table, with the rules of `data-modeling`:
 
-### Before implementation
+```tmdl
+	/// How much each order brings in, on average
+	measure 'Average Ticket' = DIVIDE ( [Invoiced Revenue], [Orders] )
+		formatString: #,0.00
+		displayFolder: Revenue
 
-- Read the project's governing instructions and the complete current catalog.
-- Work on an appropriate feature branch when the project uses version control; do not make model changes directly on the protected main branch.
-- Connect to the intended model or environment. If several instances are available, confirm the target before making changes.
-- Ensure the modeling application or connected environment is open and current when the implementation tool requires it.
-- Do not edit serialized model files directly while the modeling application is open. Save through the application or its supported interface so the model files remain synchronized.
-- Compare the catalog with the model before creating anything: confirm exact table, column, relationship, and dependency names, and identify catalog items that already exist. Update existing objects rather than duplicating them.
-- If a required table, column, or relationship is missing, stop and route the issue to the appropriate data modeling or source-definition work. Do not compensate by silently changing the calculation.
-- Verify date coverage and other model assumptions with safe aggregate queries. If a documented boundary is stale but the model still supports the approved calculation, record the discrepancy for correction in the source documentation.
+		annotation CatalogID = M06
+```
 
-### Select eligible work
+A new `_Measures` is a file `tables/_Measures.tmdl`, plus `ref table _Measures` in `model.tmdl`:
 
-- Approved items may enter the implementation plan.
-- Pending items must not be created. Report the open question and its source note.
-- An approved item that depends on a pending item must also wait; explain the dependency.
-- An item absent from the catalog must be added and approved through the catalog workflow before implementation.
-- Before changing an existing item, compare its current definition and implementation with the catalog.
+```tmdl
+/// Holds the measures of the model
+table _Measures
 
-### Place and configure model objects
+	column Measures
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Measures]
 
-Use the catalog to determine the destination and metadata for each object. A typical mapping is:
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Measures", BLANK () )
+```
 
-| Catalog information | Model use |
-|---|---|
-| Stable identifier | Annotation or metadata used to trace the object back to its catalog row |
-| Exact name | Object name, preserving spelling, punctuation, and capitalization |
-| Type | Determines whether to create a measure, calculated column, or calculation group item |
-| Source table | Validates lineage and source columns; it does not necessarily determine where a measure is stored |
-| Display group | Display folder or equivalent organization metadata |
-| Business definition | Description shown in model metadata or tooltips |
-| Format | Format string copied from the approved definition |
-| Approved expression | Calculation expression, subject to validation |
-| Visibility rule | Hidden or visible state when explicitly specified |
+- **Say clearly that the DAX was not tested.** Give the person the query of each round, to run in the DAX query view after opening and refreshing the project.
+- If Desktop has to stay open, give the same text to paste in the TMDL view.
+- **With the remote server:** publish to the development workspace and test there. Change a published model directly only if asked, and bring the change back to `src/`.
 
-When supported by the platform and project conventions, keep measures in a dedicated measures table rather than fact or dimension tables. Keep calculated columns on the table whose rows they describe. A dedicated measures table should not have relationships unless the model has an explicit reason for them. If measures are already distributed elsewhere, propose a supported move and consider effects on existing visuals and dependencies before changing their location.
+## Gate: how to deliver
 
-For calculated columns, set the data type, summarization behavior, and format to match the result. Check that blank or unknown values remain represented as intended; some platforms coerce blank values in Boolean columns, so a text or nullable representation may be required by the approved rule.
+**Before building,** show and wait for the approval:
 
-Some model object types, such as calculation group items, are appropriate only for expressions designed to transform a selected measure. Other time related calculations may remain ordinary measures. Choose the object type based on the approved expression and model semantics, not just a broad catalog label.
+1. **ID | Name | Type | Table | Folder | Format | Round | New or update**
+2. What stays out, and the question that blocks it.
+3. **"I need your confirmation":** drafts with errors, and differences between the catalog and the model.
 
-### Prepare and validate expressions
+**After:**
 
-1. Parse the source catalog according to its documented delimiter, encoding, and quoting rules, including escaped quotes.
-2. Format expressions for readability without changing their logic: use consistent indentation, line breaks, variable layout, and function casing as appropriate for the language.
-3. Preserve the approved functions, filters, variables, and business logic. If the draft contains a syntax error, references a missing object, or fails to match the definition, stop and correct the catalog first.
-4. Validate each expression against the intended model before creating the object. Include required dependencies in the validation query when they are not yet present in the model.
-5. Use the platform's supported validation method. If calculated columns cannot be validated independently, create them only within the approved implementation phase and inspect the returned errors immediately.
-
-Never silently "fix" a draft expression based on intuition. Keep the catalog and implemented model aligned by resolving corrections in the source of truth first.
-
-### Create in dependency order
-
-Group work into phases that follow dependencies, for example:
-
-1. Required model scaffolding or dedicated measure table.
-2. Calculated columns, ordered by column dependencies.
-3. Base measures.
-4. Derived measures and ratios.
-5. Period comparisons or other calculation group items.
-
-Use transactions or equivalent atomic changes for each phase when supported. Validate the completed phase before starting the next one. If validation fails, stop, report the discrepancy, and do not continue to later phases.
-
-For calculation groups or similar model features, document item order, formatting behavior, descriptions, scope, and any model-wide behavior they change. If the feature cannot enforce which measures it applies to, state that limitation and identify the intended eligible measures. Warn reviewers about model-wide side effects, such as disabling implicit aggregations.
-
-### Privacy-safe validation
-
-- Use aggregated queries for validation, grouped only by approved non-identifying dimensions such as time period or organizational unit.
-- Never group by a person's identifier, name, or another identifying field. Do not use a small `TOPN` sample of identifiable fact rows as a shortcut.
-- For calculated columns, count records by the calculated value rather than listing source rows.
-- Present results in a comparison table with the object, filter or grouping, expected value, observed value, and whether they match.
-- Distinguish acceptance criteria from rough expectations. Only approved, sourced reference values are pass/fail criteria; ranges or order-of-magnitude checks are diagnostic unless explicitly approved.
-- Check edge cases and business rules from the catalog, including thresholds, exclusions, blank behavior, date relationships, and aggregation behavior. Do not remove a safeguard or filter to make a result look plausible.
-- Match aggregation to the documented grain. If source rows represent lower-level items but the metric counts higher-level entities, count the entity key distinctly rather than counting rows.
-- Use the approved recorded amount and inclusion rules. Do not substitute a recomputation from price and quantity or add status filters unless the documented definition calls for it.
-- Preserve privacy suppression thresholds and other safeguards exactly as approved; do not lower or remove them to expose additional results.
-
-## 9. Implementation approval and completion gates
-
-Before making model changes, present a plan with the identifier, name, type, destination table, folder, format, dependency phase, and whether the object already exists. Also list excluded pending items and anything requiring confirmation, such as missing model objects or expression discrepancies. Obtain the project-required approval before proceeding.
-
-During implementation, work one phase at a time and show its validation results. Stop at the first mismatch rather than continuing with a partly validated model.
-
-After implementation:
-
-1. Ask the model owner to save through the modeling application when that is required to persist the serialized project files.
-2. Review the version control diff. Confirm that objects appear in their intended files and locations, and that no uncatalogued objects or unintended edits were introduced.
-3. Check at least one approved result in the actual report or visual layer, using the documented reference and filters where available.
-4. Report what was created or updated, what was excluded, the validation results, and any remaining open items. Suggest a concise, descriptive commit message.
+1. The person saves in Desktop. Until then, nothing is in the files.
+2. In the Git diff: only the expected files, and no measure outside its home table.
+3. The person compares one card with the reference value of `AGENTS.md`.
+4. Update `Status`, the only column this skill changes, and generate the Excel again (`bus-matrix`, "The Excel for the business"):
+   - `Created`: it is in the saved files and has no error.
+   - `Validated`: it matched a number from outside the model **and a person confirmed it**. With nothing to compare it with, it stays `Created`.
+5. Suggest the commit: `:abacus: measures: add calculated columns, approved measures and Period Comparison group`.
