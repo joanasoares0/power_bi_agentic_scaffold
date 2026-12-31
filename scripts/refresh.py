@@ -60,8 +60,8 @@ def main():
         try:
             refreshes = f"groups/{workspace_id}/datasets/{item_id(f'{root}/{model.name}.SemanticModel')}/refreshes"
             wait(f"{refreshes}/{start(refreshes)}", minutes)
-        except FabError as error:
-            say(f"  Failed: {error}")
+        except Exception as error:  # whatever happened, the other models still get their turn
+            say(f"  Failed: {type(error).__name__}: {error}")
             problems.append(model.name)
 
     if problems:

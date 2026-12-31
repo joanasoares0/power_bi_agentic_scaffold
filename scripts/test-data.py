@@ -5,6 +5,7 @@
    Start from scripts/tests/functions.template.tmdl.
 
 A model without Tests.Run gives a warning. Set REQUIRE_TESTS=true to make it fail.
+A model that cannot be tested, e.g. because it is not deployed, fails and does not stop the others.
 """
 import json
 import os
@@ -48,9 +49,8 @@ def measures_query(names):
     return f"EVALUATE ROW ( {', '.join(columns)} )"
 
 
-def check_measures(model_id: UUID, names):
+def check_measures(model_id: UUID, names, failures: list):
     """Evaluates every measure with no filter. Values are never printed."""
-    failures = []
     for start in range(0, len(names), MEASURES_PER_QUERY):
         group = names[start:start + MEASURES_PER_QUERY]
         if run_dax(model_id, measures_query(group))[1] is None:
@@ -59,7 +59,6 @@ def check_measures(model_id: UUID, names):
             error = run_dax(model_id, measures_query([name]))[1]
             if error:
                 failures.append(f"[{name}] does not evaluate: {error}")
-    return failures
 
 
 def print_table(rows, columns):
@@ -83,21 +82,22 @@ def check_tests_run(model_id: UUID):
     return [f"Test failed: {json.dumps(row)}" for row in rows if row.get("[Passed]") is not True]
 
 
-def check_model(model, model_id: UUID, require_tests: bool):
-    """Both checks on one model. Returns the list of failures."""
+def check_model(model, workspace: str, require_tests: bool, failures: list):
+    """Both checks on one model. Adds to failures as it goes: if a request breaks, what was found is kept."""
+    model_id = item_id(f"/{workspace}.Workspace/{model.name}.SemanticModel")
     measures = read_measures(model.definition)
-    failures = check_measures(model_id, measures)
+    check_measures(model_id, measures, failures)
     say(f"Measures that evaluate: {len(measures) - len(failures)} of {len(measures)}")
 
     files = model.definition.glob("*.tmdl")
     if any(TESTS_RUN.search(file.read_text(encoding="utf-8-sig")) for file in files):
-        return failures + check_tests_run(model_id)
-    if require_tests:
-        return failures + ["The model has no Tests.Run function, and REQUIRE_TESTS is true"]
-    prefix = "::warning::" if os.getenv("GITHUB_ACTIONS") else "WARNING: "
-    say(f"{prefix}{model.name} has no Tests.Run function: its numbers were not tested. "
-        "Start from scripts/tests/functions.template.tmdl")
-    return failures
+        failures += check_tests_run(model_id)
+    elif require_tests:
+        failures.append("The model has no Tests.Run function, and REQUIRE_TESTS is true")
+    else:
+        prefix = "::warning::" if os.getenv("GITHUB_ACTIONS") else "WARNING: "
+        say(f"{prefix}{model.name} has no Tests.Run function: its numbers were not tested. "
+            "Start from scripts/tests/functions.template.tmdl")
 
 
 def main():
@@ -109,8 +109,13 @@ def main():
     failures = []
     for model in models:
         say(f"\nTesting {model.name}")
-        model_id = item_id(f"/{workspace}.Workspace/{model.name}.SemanticModel")
-        failures += [f"{model.name}: {failure}" for failure in check_model(model, model_id, require_tests)]
+        found = []
+        try:
+            check_model(model, workspace, require_tests, found)
+        except Exception as error:  # whatever happened, the other models still get their turn
+            say(f"  Failed: {type(error).__name__}: {error}")
+            found.append(f"The tests did not finish: {type(error).__name__}: {error}")
+        failures += [f"{model.name}: {failure}" for failure in found]
 
     if failures:
         raise SystemExit("\nSemantic model tests failed:\n" + "\n".join(failures))

@@ -1,4 +1,4 @@
-# Decides whether a pull request to main can be merged:
+# Decides whether a pull request to main can be merged. The logic, the setup and how to read a failure: docs/pr-validation.md
 #
 #   changes -> bpa -> deploy (publish, refresh, test) -> result
 #
@@ -9,7 +9,7 @@
 #   Draft                                      nothing, until it is ready for review
 #   No change in src/, scripts/ or .github/    only "changes" and "result"
 #   No model or report in src/ yet             only "changes" and "result"
-#   From a fork, or from Dependabot            no deployment: GitHub does not give them the secrets
+#   From a fork, or from Dependabot            no deployment: they cannot sign in to Azure
 #   Started by hand                            no deployment, unless "deploy" is ticked
 #
 # The deployment runs the code of the pull request with the credentials of the DEV environment.
@@ -49,7 +49,7 @@ jobs:
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          HAS_SECRETS: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
+          CAN_SIGN_IN: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
           ASKED_TO_DEPLOY: ${{ inputs.deploy }}
         run: |
           validate=true
@@ -65,8 +65,8 @@ jobs:
 
           if [ "$validate" = false ]; then
             deploy=false
-          elif [ "$EVENT" = pull_request ] && [ "$HAS_SECRETS" != true ]; then
-            echo "::warning::Not deployed and not tested: this pull request has no access to the secrets"
+          elif [ "$EVENT" = pull_request ] && [ "$CAN_SIGN_IN" != true ]; then
+            echo "::warning::Not deployed and not tested: a pull request from a fork or from Dependabot cannot sign in to Azure"
             deploy=false
           elif [ "$EVENT" != pull_request ] && [ "$ASKED_TO_DEPLOY" != true ]; then
             deploy=false
@@ -83,10 +83,12 @@ jobs:
   deploy:
     needs: [changes, bpa]
     if: needs.changes.outputs.deploy == 'true'
+    permissions: # a called workflow cannot have more than its caller gives it
+      contents: read
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       test: true
-    secrets: inherit
 
   # Always runs, and compares what should have happened with what did
   result:

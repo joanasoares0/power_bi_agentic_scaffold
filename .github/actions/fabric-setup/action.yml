@@ -1,11 +1,17 @@
 # Shared by the workflows that talk to Fabric: installs Python with the packages of scripts/requirements.txt,
 # then signs in to Azure and to the Fabric CLI. Check out the repository before calling it.
+#
+# The sign-in uses OIDC: GitHub proves to Azure which job is running, and no password is stored.
+# The job that calls this needs "id-token: write" and the DEV environment. Setup: docs/pr-validation.md
 name: Fabric setup
 description: Python, the packages of the scripts, and the sign-in to Azure and Fabric
 
 inputs:
-  credentials:
-    description: Service principal in JSON, from the AZURE_CREDENTIALS secret. An action cannot read secrets by itself
+  client-id:
+    description: Application (client) ID of the service principal
+    required: true
+  tenant-id:
+    description: Directory (tenant) ID
     required: true
 
 runs:
@@ -24,9 +30,12 @@ runs:
     - name: Sign in to Azure
       uses: azure/login@v3
       with:
-        creds: ${{ inputs.credentials }}
+        client-id: ${{ inputs.client-id }}
+        tenant-id: ${{ inputs.tenant-id }}
         allow-no-subscriptions: true
 
+    # Right after the step above, on purpose: the proof from GitHub lasts minutes, and the token
+    # that this gets from it lasts about an hour. The scripts reuse that token.
     - name: Sign in to the Fabric CLI
       shell: bash
       run: |

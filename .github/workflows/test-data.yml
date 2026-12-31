@@ -1,15 +1,15 @@
 # Tests the models that are already in the development workspace: every measure must evaluate,
 # and Tests.Run must pass where it exists. pr-validation.yml does not call it: there, deploy.yml runs the same tests. What it checks: scripts/tests/README.md
 #
-# Needs: the DEV environment and its AZURE_CREDENTIALS secret, with access to the workspace.
+# Needs: the DEV environment, with the variables AZURE_CLIENT_ID and AZURE_TENANT_ID. Setup: docs/pr-validation.md
 name: test-data
 
 on:
-  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
+  id-token: write # to sign in to Azure without a stored password
 
 env:
   WORKSPACE_NAME: WORKSPACE_DEV # the same as in deploy.yml
@@ -27,7 +27,8 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/fabric-setup
         with:
-          credentials: ${{ secrets.AZURE_CREDENTIALS }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
 
       - name: Test
         run: python scripts/test-data.py

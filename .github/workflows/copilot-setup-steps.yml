@@ -1,4 +1,8 @@
-# Prepares the machine of the GitHub Copilot cloud agent, so that it can run the scripts in scripts/.
+# Prepares the machine of the GitHub Copilot cloud agent: Python and the packages of scripts/requirements.txt.
+#
+# It does not sign in to Azure or Fabric, on purpose. The agent can read and change the files, and cannot
+# publish, refresh or query a model: that is for pr-validation.yml, after its pull request is opened.
+#
 # The agent only looks for a job called "copilot-setup-steps": do not rename it.
 # https://docs.github.com/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-environment
 name: Copilot setup steps
@@ -9,7 +13,6 @@ on:
   pull_request:
     paths:
       - .github/workflows/copilot-setup-steps.yml
-      - .github/actions/fabric-setup/**
       - scripts/requirements.txt
 
 jobs:
@@ -20,6 +23,10 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/fabric-setup
+      - uses: actions/setup-python@v6
         with:
-          credentials: ${{ secrets.AZURE_CREDENTIALS }}
+          python-version: "3.14" # the same as in .github/actions/fabric-setup
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+      - name: Install the packages
+        run: python -m pip install -r scripts/requirements.txt

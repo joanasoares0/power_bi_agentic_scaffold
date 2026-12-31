@@ -56,13 +56,19 @@ def local_models() -> list[LocalModel]:
 
 def fab(*arguments: str):
     """Runs one Fabric CLI command and returns the first item of its answer."""
-    done = subprocess.run(
-        ["fab", *arguments, "--output_format", "json"],
-        stdout=subprocess.PIPE, encoding="utf-8", timeout=CLI_TIMEOUT_SECONDS,
-    )
+    try:
+        done = subprocess.run(
+            ["fab", *arguments, "--output_format", "json"],
+            stdout=subprocess.PIPE, encoding="utf-8", timeout=CLI_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        raise FabError(f"fab {arguments[0]} did not answer in {CLI_TIMEOUT_SECONDS} seconds") from None
     if done.returncode != 0:
         raise FabError(f"fab {arguments[0]} ended with code {done.returncode}: {done.stdout.strip()}")
-    return json.loads(done.stdout)["result"]["data"][0]
+    try:
+        return json.loads(done.stdout)["result"]["data"][0]
+    except (ValueError, LookupError, TypeError):
+        raise FabError(f"fab {arguments[0]} gave an unexpected answer: {done.stdout.strip()}") from None
 
 
 def item_id(path: str) -> UUID:
