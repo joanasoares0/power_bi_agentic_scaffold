@@ -1,8 +1,7 @@
-# Placeholder: your specs go here
+# Specs live here
 
-One file per feature, change or refactor, named `<short-feature-name>-<yyyymm>.md`.
+This file only holds the place. Delete it when the first spec exists.
 
-- **Template:** [`spec-template.md`](../../.claude/skills/team-practices/references/spec-template.md), in the `team-practices` skill. The skill uses it to write the spec with you.
-- **Finished example:** the [`example/`](example/) folder.
-
-Delete this file once you have your first spec.
+- **One file** for each feature, change or refactor: `<short-feature-name>-<yyyymm>.md`.
+- **To write one,** ask for it: `team-practices` interviews you and fills in its [template](../../.claude/skills/team-practices/references/spec-template.md).
+- **To see one,** open [`example/`](example/).

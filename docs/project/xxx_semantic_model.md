@@ -1,35 +1,60 @@
-# [Model name]
+# <Model name>
 
-## Overview
-[Purpose, data sensitivity, and interpretation caveats.]
+> **Template.** `model-documentation` fills it in, in one file (`<name>.semantic-model.md`) or split into `model.md` and `measures.md`.
 
-| Property | Value |
+<What business processes it covers, and what it does not answer.>
+
+- **Folder:** `src/<name>.SemanticModel`
+- **Storage mode:** <Import / DirectQuery / Direct Lake>
+- **Used by:** <reports>
+- **State:** <only in the files / deployed to which workspace, when>
+
+## Tables
+
+<Mermaid diagram: tables and relationships only>
+
+| Table | Role | One row is | Rows | Source |
+|---|---|---|---|---|
+| <table> | Fact / Dimension / Measures | <grain> | <count, or "–"> | <system or file> |
+
+## Relationships that need explaining
+
+- <inactive ones, secondary dates, or a path left out on purpose, with the reason>
+
+## Columns that need explaining
+
+| Column | Meaning |
 |---|---|
-| Source | [Model project path] |
-| Storage | [Import, DirectQuery, or other] |
-| Tables | [Count] |
-| Columns | [Count] |
-| Measures | [Count] |
-| Relationships | [Count] |
-| Deployment status | [Environment and whether local changes are deployed] |
-
-## Model structure
-[Schema diagram showing dimensions, facts, keys, and relationship direction.]
-
-[Describe table grain, row counts, date range, key fields, and important visibility or categorization choices.]
+| `<table>[<column>]` | <calculated columns and columns with a business rule> |
 
 ## Measures
 
-| Home table | Measure | Meaning |
+### <Folder>
+
+#### <Measure> (<catalog ID>)
+
+- **Means:** <business definition>
+- **Do not slice by:** <dimensions, and why>
+- **Watch out:** <exceptions, blanks, totals>
+
+```dax
+<the expression in the model>
+```
+
+## Security
+
+<Roles and what each one filters, or "None". Never the members.>
+
+## Data and refresh
+
+<Sources, parameters, refresh policy. Never credentials.>
+
+## Differences between catalog and model
+
+<Or "None".>
+
+## What was checked
+
+| Check | Result | Date and environment |
 |---|---|---|
-| [Table] | `[MEASURE]` | [Definition, time basis, totals behavior, and edge cases.] |
-
-[Describe formats, units, and caveats that apply across measures.]
-
-## Data sources, refresh and validation
-[Where data comes from, how it is generated or loaded, refresh behavior, and relevant dependencies.]
-
-[Record validation results with date, environment, test scope, and concrete counts or outcomes.]
-
-### [Change or remediation], YYYY-MM-DD
-[What changed, what checks ran, what was preserved, and what remains unverified.]
+| <check> | <passed / failed / not run> | <when, where> |

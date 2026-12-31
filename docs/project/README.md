@@ -1,22 +1,29 @@
-# [Project or artifact catalog name]
+# <Project name>: documentation
 
-## Overview
-[What the project contains, the audience or use case, and any important data caveats.]
+> **Template.** `model-documentation` fills it in. Finished example: [`example/`](example/README.md).
 
-## Artifacts
+<One paragraph: what the project is for, who asked for it and who uses it. From `AGENTS.md`.>
 
-| Artifact | Type | Source | Connected artifact(s) | Purpose | Documentation |
+## Can I trust the numbers?
+
+| Number | Reference | Last checked | Result |
+|---|---|---|---|
+| <acceptance criterion> | <exact value and its source> | <date, environment> | <matches / does not match / not checked> |
+
+- **Data period:** <from> to <to>
+- **Known limits:** <what the data cannot answer>
+
+## What there is
+
+| Item | Type | Folder in `src/` | Uses | What it is for | Document |
 |---|---|---|---|---|---|
-| [Name] | [Model or report] | [Path] | [Related artifacts] | [What it provides] | [Link] |
+| <name> | Semantic model / Report | `<folder>` | <model or source> | <purpose> | [Open](<file>.md) |
 
-## Project Entry Point and Shared Resources
-[How to open the project, how artifacts are connected, and shared themes, parameters, or definitions.]
+## Working on it
 
-## Run deployed model tests
-[Dependencies, authentication, required configuration, command, and what the script checks.]
+- **Open:** <which `.pbip`>
+- **Publish, refresh, test:** <commands or workflow, and the target workspace>
 
-## Refresh deployed models
-[Dependencies, authentication, command, refresh behavior, timeout or failure behavior.]
+## Open items
 
-## Inspection and Validation
-[Summary of important validation results, dates, methods, deployment status, and outstanding gaps.]
+- <measures still Pending, with the question, and what is out of scope>

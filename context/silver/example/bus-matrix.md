@@ -1,55 +1,50 @@
-> **Example.** What `bus-matrix` should produce from the [example minutes](<2026-12-14 Steering meeting - management report - minutes.md>). Adapted from the bus matrix by Ana Leticia Sampaio (see [ATTRIBUTIONS.md](../../../ATTRIBUTIONS.md)). Delete it when you start your project.
+> **Example.** What `bus-matrix` should produce from the [example minutes](<2026-12-03 Kickoff - cinema performance report - minutes.md>). Farol Cinemas is an invented company. Delete it when you start your project.
 
-# Bus matrix: Golden Labs
+# Bus matrix: Farol Cinemas
 
 ## 1. Business processes and grain
 
-| Process | Fact | Grain | Date |
+| Process | Table | One row is | Date used |
 |---|---|---|---|
-| **Visit** | `fact_visits` | 1 item (test or fee) of a visit | Visit Date (active) |
-| **Cash receipt** | `fact_visits` + `dim_health_plan[Payment Term (days)]` | 1 item | Visit Date + term (calculated in the measure) |
-| **Result** | `fact_visits` | 1 item with a result (no fees, no cancelled items) | Release Date (inactive, `USERELATIONSHIP`). Pending: Visit Date |
-| **Target** | `fact_target` | 1 month × location | Month (day 1) |
-| **Patient registration** | `dim_patient` | 1 patient | Registration Date (no relationship, filtered in the measure) |
+| **Ticketing** | `fact_tickets` | 1 ticket | Cinema Day (active). Purchase Date is inactive |
+| **Screening** | `fact_screenings` | 1 screening, with its seats | Cinema Day (active) |
+| **Concessions** | `fact_concessions` | 1 line of a receipt | Cinema Day (active) |
+| **Budget** | `fact_budget` | 1 month × cinema | First day of the month |
 
 ## 2. The matrix
 
-| Process | Grain | Calendar | Location | Patient | Health plan | Test | Receptionist |
+| Process | Grain | Calendar | Cinema | Film | Start hour | Ticket type | Member |
 |---|---|---|---|---|---|---|---|
-| Visit | Item | X | X | X ¹ | X | X | X ² |
-| Cash receipt | Item | X ³ | X | X ¹ | X | X | X ² |
-| Result | Item with a result | X ⁴ | X | X ¹ | X | X | X ² |
-| Target | Month × location | X (month/year) ⁵ | X | — ⁵ | — ⁵ | — ⁵ | — ⁵ |
-| Patient registration | Patient | X ⁶ | — ⁷ | X ¹ | — ⁷ | — ⁷ | — ⁷ |
+| Ticketing | Ticket | X | X | X | X | X | X ¹ |
+| Screening | Screening | X | X | X | X | — ² | — ² |
+| Concessions | Receipt line | X | X | — ³ | — ³ | — ³ | — ³ |
+| Budget | Month × cinema | X (month) ⁴ | X | — ⁴ | — ⁴ | — ⁴ | — ⁴ |
 
-**Conformed dimensions:** Calendar and Location. They are the only ones that connect Visit and Target, so a % of target can only be read by them.
+Calendar and Cinema are shared by the four processes. A ratio that joins two of them (occupancy, spend per head, % of budget) is only safe by the dimensions that **both** have.
 
 ## 3. Notes and exceptions
 
-1. **Patient, privacy.** Sliced only by aggregated attributes (City → District, Age Band). Never by `Patient ID`. Blank below 10 patients.
-2. **Receptionist.** For looking at the team. Their location is an assignment: the location is always `fact_visits[Location ID]`.
-3. **Cash receipt.** A forecast from the contract, not actual settlement. The first months may be incomplete, because visits from before the first loaded date are missing.
-4. **Result.** Released and on time use the release date. Pending results have no release date, so they stay on the visit date.
-5. **Target.** It exists only by month × location. Never by day, and it does not respond to the other filters.
-6. **Registration × Calendar.** There is no relationship: the measure reads the period.
-7. **Registration × other dimensions.** The patient record has no location or health plan: they come from the visit.
+1. **Member.** Groups of 20 or more, never one person.
+2. **Screening × ticket type and member.** Seats are offered to everyone. Occupancy by ticket type would divide some of the tickets by all of the seats.
+3. **Concessions.** The till does not know the film, the hour of the screening or the ticket.
+4. **Budget.** Planned by month and cinema only. Not compared while the month is open, until the method is agreed.
 
 ## 4. Traceability
 
-Only the measures in the [catalog extract](measure-catalog.csv).
+Only for the measures of the [example catalog](measure-catalog.csv).
 
 | Page | Measures |
 |---|---|
-| Overview | M01 Visits, M03 Invoiced Revenue, M06 Average Ticket |
-| Finance | M03 Invoiced Revenue, M04 Received Revenue |
-| Locations and Targets | M01 Visits, M02 Tests Performed (volume next to revenue), M03 Invoiced Revenue |
-| Patients | M05 Registered Patients |
+| Week | M01, M03, M05, M08 |
+| Cinemas | M01, M03, M06, M07 |
+| Programme | M01, M02, M04, M05 |
+| None yet | M09, until its definition is agreed |
 
-| Definition | Measures |
+| Definition in the minutes | Measures |
 |---|---|
-| Visit | M01 |
-| Tests Performed | M02 |
-| Invoiced Revenue, Amount | M03 |
-| Received Revenue | M04 |
-| Patients (registered) | M05 |
-| Average Ticket | M06 |
+| Admissions | M01 |
+| Tickets Sold | M02 |
+| Net Box Office | M03, M06 |
+| Occupancy | M04, M05 |
+| Spend per Head | M07, M08 |
+| Active member (open) | M09 |

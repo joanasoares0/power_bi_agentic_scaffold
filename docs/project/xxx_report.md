@@ -1,57 +1,39 @@
-# [Report name]
+# <Report name>
 
-## Overview
-[Purpose, audience, source files, semantic model, theme, page size, and global interaction rules.]
+> **Template.** `model-documentation` fills it in, one file per report (`<name>.report.md`).
 
-| Property | Value |
-|---|---|
-| Source | [Report project path] |
-| Semantic model | [Model documentation and binding method] |
-| Pages | [Count] |
+<Who opens it, when, and the decision it helps with.>
 
-## Report Flow
-[Explain how a reader moves through the report and what each step helps them understand.]
+- **Folder:** `src/<name>.Report`
+- **Model:** [<name>](<name>.semantic-model.md)
+- **Theme:** <file>
 
-## Pages
+## Pages at a glance
 
-| Page | Purpose | Visuals |
+| Page | For | Question it answers |
 |---|---|---|
-| [Page name] | [Question the page answers] | [Summary of its metrics and charts] |
+| <page> | <reader> | <question> |
 
-[Explain shared metric behavior, date interpretation, and any caveats.]
+## <Page>
 
-### [Page name]
+![<Page>](assets/<report>/<page>.png)
 
-`![Report page screenshot](./assets/<image>.png)`
+<How to read it: where to look first, and where to go next.>
 
-[What the page shows and what the captured state illustrates.]
-
-#### Main Metrics
-- **[Metric]**: [Definition, time basis, and interpretation.]
-- **[Metric]**: [Definition, time basis, and interpretation.]
-
-#### Analysis Breakdowns
-[What the charts compare, relevant limits, and how to interpret counts or rates.]
-
-#### Available Filters
-
-| Scope | Filter or slicer | Captured state |
+| Visual | Shows | By |
 |---|---|---|
-| Page | [Slicer and field] | [State] |
-| Page filter pane | [Filter and field] | [State] |
+| <type and title> | <measures> | <columns> |
 
-#### Interactions and Navigation
-[Describe supported interactions and how to move between pages. Separate verified behavior from assumptions.]
+- **Filters:** <slicers and filter pane, with the selection saved>
+- **Goes to:** <drill-through, buttons, bookmarks>
+- **Missing:** <measures planned for this page with no visual yet>
 
-## Global Filters and Navigation
-[Report-level filters, bookmarks, navigation controls, filter pane state, and whether slicers are shared across pages.]
+## Everywhere in the report
 
-## Authoring and verification
-[Validation performed, source files used, publication status, and important limitations.]
+<Report filters, slicers kept in sync, hidden pages, roles that change what people see.>
 
-### Screenshot inspection, YYYY-MM-DD
-[Capture method, pages reviewed, visible results, and any constraints on what the screenshots prove.]
+## What was checked
 
-**Not verified:** [Interactions, data behavior, deployment, or other checks not performed.]
-
-**Noticed, not changed:** [Observations that were documented but did not result in design changes.]
+| Check | Result | Date and environment |
+|---|---|---|
+| <check> | <passed / failed / not run> | <when, where> |
