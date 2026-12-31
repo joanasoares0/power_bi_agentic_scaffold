@@ -28,10 +28,10 @@
 | **Yes** | The tables they describe. **No `_Measures` table** |
 | **No** | A dedicated `_Measures` table |
 
-- **Why it depends on Fabric IQ:** an ontology generated from a semantic model turns its tables into business entities. `_Measures` is not a business entity.
+- **Why it depends on Fabric IQ:** an ontology generated from a semantic model turns its tables into business entities. `_Measures` is not a business entity. The measures become metrics of the entity whose table they are in.
 - **Why `_Measures` otherwise:** all measures in one place, at the top of the field list, organized by folder.
 - If the answer changes from no to yes, move the measures to their tables and remove `_Measures` **before** generating the ontology.
-- Fabric IQ ontology is in preview: check the current [requirements](https://learn.microsoft.com/fabric/iq/ontology/concepts-generate).
+- Fabric IQ ontology is in preview: check the current [requirements](https://learn.microsoft.com/fabric/iq/ontology/how-to-generate-from-semantic-models).
 
 ### K3: table names
 
@@ -81,6 +81,7 @@ Defaults, to be changed as needed.
 | **Measure variants** | <`Revenue (LY)`, `Revenue (YTD)`, `Margin (%)`>. One pattern for the whole model |
 | **Secondary dates** | Inactive relationship + `USERELATIONSHIP` <or a second active date dimension> |
 | **Language** | <of names, descriptions and documentation> |
+| **Copilot and data agents** | <not used / used, by whom>. If used: `ai-readiness.md` in `data-modeling` |
 | **Formats** | <currency, dates, percentages, fiscal year label> |
 
 ### Report
@@ -103,7 +104,7 @@ Defaults, to be changed as needed.
 | **MCP server** | <local (default) / remote / none>, as explained in `docs/mcp-setup.md`. Exceptions: <e.g. who works on a Mac> |
 | **CI/CD** | <option 1, 2, 3 or 4 of "CI/CD options" in `README.md`, a combination, or manual publishing>. Tool: <deployment pipelines / Git integration / `fabric-cicd` / Fabric APIs>. Values per environment: <deployment rules / `src/parameter.yml` / variable library / none> |
 | **Guardrails** | <hooks and permission rules turned on, from `.claude/hooks/README.md`, or "None"> |
-| **BPA rules** | <rules in `scripts/bpa/` changed or disabled, and why> |
+| **BPA rules** | <which rules block a merge and which only warn; rules in `scripts/bpa/` changed or disabled, and why> |
 | **Who approves** | Definitions: <name> · Design: <name> · Pull requests: <name> |
 
 ### Team-specific rules

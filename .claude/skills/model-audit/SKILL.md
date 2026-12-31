@@ -141,6 +141,18 @@ Look first for wrong numbers, then security, then design, speed and ease of use.
 - **Accessibility:** the files prove the alt text, the order and the fixed colors. Reading with the keyboard and with a screen reader must be tested in the open report: list it as not checked.
 - **Visual count (REP08)** is a sign, not a proof, of slowness. To know, measure with `dax-performance`.
 
+## Rules: Copilot and data agents
+
+Only if `CONVENTIONS.md` says they are used. Otherwise, "Not applicable". How to fix: `ai-readiness.md` in `data-modeling`.
+
+| ID | Must be true | Severity | Fixed with |
+|---|---|---|---|
+| AI01 | Visible measures and columns have a description, with the meaning in the first 200 characters | Warning | Measures: catalog first. Columns: `data-modeling` |
+| AI02 | No abbreviations or names with two meanings among the visible objects | Warning | `bus-matrix` / `data-modeling` |
+| AI03 | The AI instructions say the same as `AGENTS.md` | Error | `data-modeling` |
+| AI04 | The AI data schema is not being used as security | Error | `data-modeling` |
+| AI05 | There is a list of test questions with confirmed answers, and the result of the last test | Warning | `data-modeling` |
+
 ## Check the numbers
 
 Only with a connection to the model. Totals only, never people (privacy rule in `AGENTS.md`).

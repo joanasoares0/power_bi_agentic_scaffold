@@ -17,6 +17,7 @@ The target is a star: facts in the middle, dimensions around them, filters going
 | [changing-a-model](./references/changing-a-model.md) | **Always, before changing a model that exists** |
 | [security-patterns](./references/security-patterns.md) | Each person sees only part of the data |
 | [advanced-features](./references/advanced-features.md) | Incremental refresh, Direct Lake, calculation groups, DAX functions |
+| [ai-readiness](./references/ai-readiness.md) | People will ask questions with Copilot or a data agent |
 
 ## Before you start
 

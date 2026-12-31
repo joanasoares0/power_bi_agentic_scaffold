@@ -33,7 +33,7 @@ The other skills know **how** to build. This one decides **what happens, in whic
 | Checking that numbers are right | [testing rules](./references/testing-and-delivery-rules.md) + `semantic-model-authoring` (Microsoft) |
 | Slow measures, queries or visuals | `dax-performance` |
 | Renaming or deleting, "who uses this?" | `impact-analysis` |
-| Copilot, data agents, natural-language questions | `semantic-model-authoring` (Microsoft) |
+| Copilot, data agents, natural-language questions | [ai-readiness](../data-modeling/references/ai-readiness.md) of `data-modeling` + `semantic-model-authoring` (Microsoft) |
 | Deciding what a report should look like | [report rules](./references/report-rules.md) and [patterns](./references/report-patterns.md) + `powerbi-report-cli` (Microsoft) |
 | Colors, fonts, theme file | `report-theme` |
 | HTML cards and tables, SVG in native tables, simple Deneb charts from templates | `html-deneb-visuals` |

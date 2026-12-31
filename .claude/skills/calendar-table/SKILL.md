@@ -276,15 +276,33 @@ Subtract the two indexes. In a calculated column of the fact:
 VAR _ordered   = LOOKUPVALUE ( 'Calendar'[Business Day Index], 'Calendar'[Date], fact_sales[Order Date] )
 VAR _delivered = LOOKUPVALUE ( 'Calendar'[Business Day Index], 'Calendar'[Date], fact_sales[Delivery Date] )
 RETURN
-    IF ( NOT ISBLANK ( fact_sales[Delivery Date] ), _delivered - _ordered )
+    IF ( NOT ISBLANK ( _ordered ) && NOT ISBLANK ( _delivered ), _delivered - _ordered )
 ```
 
 - The day of the order is not counted. Ordered on Friday and delivered on Monday is 1.
 - An order on a Saturday has the index of Friday, so the count starts on Monday.
 - Not delivered yet: blank, not a number.
+- **A date missing, or outside the calendar: also blank.** Check the two indexes, not the dates: in a subtraction, DAX treats a blank index as zero and returns a wrong number with no error.
+- Delivered and still blank means that the calendar does not cover a date, or that the order date is missing. Count those rows, and fix the calendar or the source.
 - In DAX, write `'Calendar'` with quotes: `CALENDAR` is also a function.
 
 The same index gives the part of the month already worked, for a target in an open month.
+
+## Optional: weeks, retail and other calendars
+
+The table above serves the classic functions (`TOTALYTD ( ..., 'Calendar'[Date] )`), which only know calendars of normal months. For weeks, 4-4-5 or 13 months, there is [calendar-based time intelligence](https://learn.microsoft.com/power-bi/transform-model/desktop-time-intelligence): you say what each column means (year, month, week...), and the functions receive the calendar by its name, as in `TOTALWTD ( [Invoiced Revenue], 'Retail' )`.
+
+**Microsoft recommends it, and it is in preview** (checked on 2026-12-31). Agree on it with the team, and record it in `CONVENTIONS.md`.
+
+1. The person turns on **Enhanced DAX Time Intelligence** in the preview features of Desktop.
+2. Add the columns of the weeks to the script. A week needs its year: `2026-W05`, not `5`.
+3. In **Calendar options** of the table, create the calendar and give each column its category. With this table: `Year` is Year, `Year Month` is Month, `Month` and `Month Short` are Month of Year, `Quarter` is Quarter of Year, `Date` is Date.
+4. Run **Validate data**, save, and review the `calendar` block that appears in `Calendar.tmdl`.
+
+- **Do not tag what the calculation should respect.** A filter on a tagged column can be removed by these functions. A filter on a column that is not tagged stays.
+- Its name is unique in the model, so it cannot be the name of another calendar.
+- It does not work in composite models or live connections, and row-level security on the same table can give unexpected results.
+- Keep the table marked as date table: the existing measures still need it.
 
 ## Optional: warn about incomplete history
 

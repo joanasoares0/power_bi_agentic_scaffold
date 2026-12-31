@@ -42,18 +42,41 @@ If `AGENTS.md` already exists, this is a **resumed setup**: show what is done an
 
 | Block | What to find out | What it customizes |
 |---|---|---|
-| **1. Project** | Company, business, goal, who asked for it, who builds it. New project or existing model? | `AGENTS.md` |
-| **2. Tools** | Which AI agent? Who has Power BI Desktop, and on Windows? GitHub or another platform? Is there a Fabric workspace? Which MCP server: local (default), remote or none (see block 2 below)? | `.mcp.json`, `CONVENTIONS.md`, `AGENTS.md`, and which scripts, workflows and skills make sense |
-| **3. Scope** | Which items to keep, going through the tables in Step 3 | What is removed |
-| **4. Conventions** | The kickoff decisions K1 to K5, language, formats, page size, way of working, who approves. Commit messages: option A (by project part) or B (`feat`, `fix`...) of `.github/commit_template.md`? | `CONVENTIONS.md`, `commit_template.md`, commit messages in the skills |
-| **5. BPA rules** | For each conflict below: does the rule change, or does the team's choice? | `scripts/bpa/*.json`, `CONVENTIONS.md`, `model-audit` |
+| **1. Scope** | What will the team use from this repository, and what goes: skills, hooks, GitHub, scripts (see block 1 below)? | What is removed, and which of the next blocks are skipped |
+| **2. Project** | Company, business, goal, who asked for it, who builds it. New project or existing model? | `AGENTS.md` |
+| **3. Tools** | Which AI agent? Who has Power BI Desktop, and on Windows? Is there a Fabric workspace? Which MCP server: local (default), remote or none (see block 3 below)? | `.mcp.json`, `CONVENTIONS.md`, `AGENTS.md` |
+| **4. Conventions** | The kickoff decisions K1 to K5, language, formats, page size, way of working, who approves. Will people ask questions with Copilot or a data agent? Commit messages: option A (by project part) or B (`feat`, `fix`...) of `.github/commit_template.md`? | `CONVENTIONS.md`, `commit_template.md`, commit messages in the skills |
+| **5. BPA rules** | Which rules block a merge, and which only warn? For each conflict below: does the rule change, or does the team's choice? | `scripts/bpa/*.json`, `CONVENTIONS.md`, `model-audit` |
 | **6. Privacy and security** | Is there personal data? Which law applies? Minimum group size? Row-level security? Is the repository public? | Golden rules, `.gitignore`, what may go in bronze |
 | **7. Business rules** | Is there a briefing, a transcript or a document? If so, use `transcript-to-minutes` instead of asking for definitions one by one | `AGENTS.md` |
 | **8. Report** | Brand, pages, audiences, common filters. Are custom visuals (HTML Content, Deneb) allowed, and does the administrator permit them? Which visual style? Which limits count as good, attention and bad for each KPI? | `AGENTS.md` ("Status thresholds"), `CONVENTIONS.md` ("Custom visuals", "Visual style"), `report-theme`, `html-deneb-visuals`, `dashboard-premium-powerbi` |
 | **9. Quality and delivery** | Data tests? Which environments? Which CI/CD option (see block 9 below)? | `CONVENTIONS.md`, `scripts/`, `src/parameter.yml`, `.github/workflows/` |
 | **10. Guardrails** | Which hooks and permission rules from `.claude/hooks/README.md`? Recommend priority 1. Which operating systems does the team use? | `.claude/settings.json`, `.claude/hooks/` |
 
-### Block 2: choose the MCP server
+### Block 1: choose what the team will use
+
+Always the first block. Nobody should answer questions about something they are going to delete.
+
+First show what exists, in plain words: one line per item, using "Usually needed when" from Step 3. Then ask about the four groups:
+
+| Group | Ask | If the answer is no |
+|---|---|---|
+| **Skills** | Which of these tasks will the team do with the agent? Show them by phase, as in "Skills" of `README.md` | Remove the skills nobody will use. `team-practices` stays, and `scaffold-setup` stays until the end |
+| **Hooks** | Should some rules be enforced, or is it enough to have them written? All, some or none of `.claude/hooks/README.md` | None: remove `.claude/hooks/`, and skip block 10. Some: remove only the others |
+| **GitHub** | Is the code on GitHub? If so, does the team want its workflows to come from this repository? | Not on GitHub: remove `.github/`, but first move `commit_template.md` to `docs/`, because it works with any Git platform. On GitHub without these workflows: remove `workflows/`, `actions/` and `dependabot.yml`, and keep the two templates. In both cases, `docs/pr-validation.md` goes too |
+| **Scripts** | Which will the team run, by hand or in a pipeline: quality check (`bpa/`), deployment and refresh, data tests? | Remove those nobody will run. Without `scripts/bpa/`, skip block 5. Without any, remove `scripts/` |
+
+- **Scripts and GitHub are separate choices.** The scripts also run by hand or from another platform. The workflows do not run without the scripts they call.
+- **Check what depends on each removal,** and show it before the team confirms:
+  - `bus-matrix` goes: `dax-measures` needs another approved source for the measures, such as the spec.
+  - `deploy.py`, `refresh.py`, `test-data.py`, `fab_client.py` or a workflow goes: see block 9.
+  - Any other skill goes: search for its name in the skills that stay.
+- **Some answers only come later:** custom visuals in block 8, CI/CD in block 9. Mark those items as "to confirm in block N", and do not guess.
+- "I don't know yet" means **keep**, recorded as open.
+
+Close the block with the list **Keep / Remove / To confirm**, and ask if it is right. Nothing is deleted yet: the list goes into the plan of Step 3, and the removals are the first group of Step 4. From here on, skip every question about an item that goes.
+
+### Block 3: choose the MCP server
 
 Read `docs/mcp-setup.md` first. Do not assume the team knows what an MCP server or a plugin is: explain it in one or two sentences, show the "Local or remote" table and ask:
 
@@ -84,6 +107,11 @@ The rules in `scripts/bpa/` are the general ones of Microsoft and FAB Inspector,
 | `PROVIDE_FORMAT_STRING_FOR_MEASURES` | Flags measures with no format. Color, status and HTML measures (`Type = Presentation`) return text and have none. Also a **warning** (`Severity` 2) | Are there Presentation measures? | Keep it as a warning. If there are none, change `Severity` to `3` |
 | `ENSURE_ALTTEXT` | Disabled, while `model-audit` (REP09) asks for alt text | Is alt text required? | If yes, enable the rule. If not, remove REP09 |
 
+- **Ask what should block a merge, in a round of its own.** Every rule starts as a warning. Show the lists in "Recommended to block" of `scripts/bpa/README.md`, and ask one question per group:
+  1. **Model rules:** for each of the three groups recommended, block or only warn? Say what a warning would let through.
+  2. **Report rules:** should any of the candidates block?
+
+  To make a rule block: `Severity` `3` in the model rules, `logType` `error` in the report rules. **Only what the team chose may block.** The others stay as warnings, never disabled or deleted, and a rule with no answer is also recorded as open. Do not change the recommended list: it is the record of what was proposed.
 - This table lists the known conflicts. **Compare the remaining rules** with `CONVENTIONS.md` and the skills too, and add what you find.
 - Only include the rows that really conflict with the answers already given.
 - Record each decision in `CONVENTIONS.md`, row "BPA rules", with the reason. Apply it in Step 4, in the rule **and** in `model-audit` if it has the same check.
@@ -91,7 +119,9 @@ The rules in `scripts/bpa/` are the general ones of Microsoft and FAB Inspector,
 
 ### Block 9: choose the CI/CD
 
-None is mandatory. Show the four options in "CI/CD options" of `README.md`, plus manual publishing, and ask:
+None is mandatory. The scripts and the GitHub workflows here are **one example to start from**, not a recommendation: the right process depends on the architecture, the platform and the tools of the team. Say this before asking, and never present them as ready to use.
+
+Show the four options in "CI/CD options" of `README.md`, plus manual publishing, and ask:
 
 1. Which option, or combination?
 2. Which tool deploys: deployment pipelines, Git integration, `fabric-cicd` or the Fabric APIs? From GitHub, Azure DevOps or neither?
@@ -102,6 +132,8 @@ Then, with the answers:
 - **Record the choice** in `CONVENTIONS.md`, row "CI/CD".
 - **`src/parameter.yml`:** it only works with `fabric-cicd`. Put it in the plan as **Remove** if the team does not deploy with `fabric-cicd`, or if no value changes between environments. Otherwise, adapt it.
 - **`deploy.py`, `refresh.py` and `.github/workflows/`:** in the plan, remove those the choice makes unnecessary. `scripts/fab_client.py` goes only when `deploy.py`, `refresh.py` and `test-data.py` have all gone. `.github/actions/fabric-setup/` goes only when no workflow uses it. `pr-validation.yml` calls `bpa.yml` and `deploy.yml`. If one of them goes, remove its job there too, with every `needs` and line of the `result` job that points to it: otherwise GitHub rejects the whole workflow.
+- **Review what stays with the team, one item at a time:** what starts it, which workspace it changes, which identity it uses and with what access, who approves, what blocks, and what happens when it fails. What nobody has reviewed is recorded as open, not as ready.
+- **Another platform** (e.g. Azure DevOps): the workflows do not run there. Use them only as a reference for the steps, and remove them once the team has its own pipeline.
 - **If the team has not decided:** record it as open, and remove nothing.
 
 The removals follow Step 4: listed, confirmed and only then deleted.
@@ -113,7 +145,7 @@ Show one table and wait for approval:
 | Item | Keep / Adapt / Remove | What changes | Depends on |
 |---|---|---|---|
 
-Go through every item:
+Start from the list agreed in block 1, updated with the later answers. Go through every item:
 
 | Item | Usually needed when | What to adapt |
 |---|---|---|
@@ -130,13 +162,16 @@ Go through every item:
 | `dashboard-premium-powerbi` | The team wants custom executive visuals in Deneb **and** Deneb is allowed (block 8) | Visual style, colors, type |
 | `model-audit` | Always recommended | Rules that do not apply, severities. If custom visuals are not allowed, keep REP15 and remove REP16 |
 | `model-documentation` | There is a handover, or documentation is required | Sections, language |
-| `.mcp.json` | The team uses an MCP server | Local or remote, version, read-only (block 2) |
+| `.mcp.json` | The team uses an MCP server | Local or remote, version, read-only (block 3) |
 | `scripts/bpa/` | Someone can run Windows, or CI uses a Windows runner | The rules settled in block 5 |
 | `deploy.py`, `refresh.py` | Deploying from code to Fabric | Item types, workspace, authentication |
 | `src/parameter.yml` | Optional. The team deploys with `fabric-cicd` **and** values change between environments. If not, remove it (block 9) | Parameter names and the value per environment. The keys (`DEV`, `PRD`) must match `ENVIRONMENT` in `.env` and in the workflows. No secrets |
 | `test-data.py`, `scripts/tests/` | The team deploys to Fabric. It checks that every measure evaluates, with nothing to write. `Tests.Run` adds the team's own tests | Whether tests are required (`REQUIRE_TESTS`), and who writes the first ones. See `scripts/tests/README.md` |
-| `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`, `scripts/` or `.github/`: ask whether the team wants that, and who can approve it. Then ask an administrator to make `result` the required check of `main` |
-| `.github/commit_template.md` | Always | Keep only the chosen option. With option B, convert every message suggested in the skills (search for `commit` in `.claude/skills/`), and the types in the `commit-msg` hook if it is used |
+| `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`, `scripts/` or `.github/`: ask whether the team wants that, and who can approve it. Then ask an administrator to do the setup in `docs/pr-validation.md`: the sign-in to Azure, and `result` as the required check of `main`. If `pr-validation.yml` goes, that document goes too |
+| `.github/dependabot.yml` | The code is on GitHub, and someone will review its pull requests | Frequency. Remove the part of `scripts/` if the scripts go |
+| `.gitattributes`, `.gitignore` | Always | File types the project adds |
+| `.github/pull_request_template.md` | The code is on GitHub | Sections, and the checks the team really runs |
+| `.github/commit_template.md` | Always. Without GitHub, it moves to `docs/`: update the links in `CONVENTIONS.md`, `README.md` and `.claude/hooks/` | Keep only the chosen option. With option B, convert every message suggested in the skills (search for `commit` in `.claude/skills/`), and the types in the `commit-msg` hook if it is used |
 | `.claude/hooks/` | The team wants rules enforced, not only written | Python command, limits. Remove the examples nobody chose |
 | `docs/` and `context/` templates | Always | Sections, language |
 | `example/` folders and `AGENTS.example.md` | Only as a reference | Remove at the end |
@@ -145,15 +180,15 @@ Go through every item:
 
 Work on a branch. After each group, show the diff and wait for the go-ahead before the next one.
 
-1. **Agent files:** create `AGENTS.md` and `CONVENTIONS.md` from the templates, filled in with the answers. Remove the template block and the rows marked *(example)*.
-2. **Skills:** in each skill that stays, replace the example names and rules with the project's. Keep the structure, the gates and the cautions.
+1. **Removals, first:** nothing that goes needs to be adapted. List the files, ask for confirmation, delete them, and then remove every mention of them in the templates, `README.md`, `.env.example`, the other skills, the hooks and the workflows. The `example/` folders and `AGENTS.example.md` are the exception: they are a reference during the setup, and go at the end.
+2. **Agent files:** create `AGENTS.md` and `CONVENTIONS.md` from the templates, filled in with the answers. Remove the template block and the rows marked *(example)*.
+3. **Skills:** in each skill that stays, replace the example names and rules with the project's. Keep the structure, the gates and the cautions.
    - When an answer already lives in `CONVENTIONS.md`, point to it. Do not copy the rule: two copies diverge.
    - If there is no model yet, leave the example table names, and note that they must be reviewed once the model exists.
-3. **Scripts and workflows:** adapt only what was approved. This is the **only** moment when `scripts/` may be changed: after the setup, golden rule 9 protects it.
-4. **Settings:** update `.env.example` with the variable names and no real values. The person creates `.env`: never ask for its contents.
-5. **Removals:** list the files, ask for confirmation, delete them, and then remove every mention of them in `AGENTS.md`, `README.md` and the other skills.
-6. **README:** rewrite it for the project. It should no longer describe a scaffold. Keep `ATTRIBUTIONS.md`.
-7. **Guardrails, last:** turn on the chosen hooks and rules by following `.claude/hooks/README.md`. They come last because the `scripts/` rule would block point 3. Show the person each one working. Each person runs the `git config` command for the Git hooks on their own computer.
+4. **Scripts and workflows:** adapt only what was approved. This is the **only** moment when `scripts/` may be changed: after the setup, golden rule 9 protects it.
+5. **Settings:** update `.env.example` with the variable names and no real values. The person creates `.env`: never ask for its contents.
+6. **README and examples:** rewrite the README for the project. It should no longer describe a scaffold. Keep `ATTRIBUTIONS.md`. Then confirm and delete the `example/` folders and `AGENTS.example.md`, if the team does not want them.
+7. **Guardrails, last:** turn on the chosen hooks and rules by following `.claude/hooks/README.md`. They come last because the `scripts/` rule would block point 4. Show the person each one working. Each person runs the `git config` command for the Git hooks on their own computer.
 
 ## Step 5: check
 

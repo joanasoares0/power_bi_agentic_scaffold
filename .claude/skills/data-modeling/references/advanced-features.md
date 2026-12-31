@@ -14,8 +14,10 @@ Before the policy:
 - [ ] If the source date is a number (`20260131`), turn `RangeStart` and `RangeEnd` into numbers and leave the column as it is. Converting the column can stop the filter from reaching the source.
 
 ```powerquery
-#"Period" = Table.SelectRows ( Source, each [Order Date/Time] >= RangeStart and [Order Date/Time] < RangeEnd )
+#"Period" = Table.SelectRows ( Source, each [#"Order Date/Time"] >= RangeStart and [#"Order Date/Time"] < RangeEnd )
 ```
+
+The `#"..."` is needed because the name of the column has a `/`.
 
 Good to know:
 
@@ -33,8 +35,10 @@ There are **two kinds**, and they behave differently. Find out which one before 
 | | On SQL endpoint | On OneLake |
 |---|---|---|
 | When it cannot read the table directly | Falls back to DirectQuery: slower, with no warning | No fallback: it fails |
-| Security defined in the SQL endpoint | Causes the fallback | Not applied. Define it in the model |
+| Security defined in the SQL endpoint | Causes the fallback | Not applied. Define it in the model, in OneLake security, or in both |
 | Mixed with Import tables | No | Yes |
+
+- **Security in OneLake and in the model at the same time** (on OneLake): a person sees only what both allow. Decide where each rule lives, or nobody will understand why a row is missing ([documentation](https://learn.microsoft.com/fabric/fundamentals/direct-lake-security-integration)).
 
 - **On SQL endpoint, during development,** set `directLakeBehavior: directLakeOnly` in `model.tmdl`. The fallback then gives an error instead of hiding as slowness.
 - A table just added has no data until the next refresh (framing).

@@ -88,7 +88,7 @@ For everything else, if `CONVENTIONS.md` does not say otherwise:
 - No `_Measures` table: measures live in the tables they describe.
 - With prefixes in the table names (`fact_`, `dim_`), plan to rename the entities afterwards.
 - Relationships and unique keys are defined. After generating, a person reviews entities, keys and relationships.
-- The feature is in preview: check the current [requirements](https://learn.microsoft.com/fabric/iq/ontology/concepts-generate).
+- The feature is in preview: check the current [requirements](https://learn.microsoft.com/fabric/iq/ontology/how-to-generate-from-semantic-models).
 
 ## Data sources
 
