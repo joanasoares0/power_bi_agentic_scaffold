@@ -52,12 +52,12 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 │   ├── mcp-setup.md           MCP servers and plugins: what they are and how to choose
 │   ├── specs/                 One spec per feature or change
 │   └── project/               Project, model and report documentation
-├── prompts/                   Reusable prompts
+├── prompts/                   Reusable prompts: visuals, measures and modeling
 ├── scripts/                   Quality checks, deployment, refresh and tests
 └── src/                       Your PBIP project, and parameter.yml (optional)
 ```
 
-`AGENTS.example.md` and the `example/` folders in `context/` and `docs/` show finished documents from other projects. Use them as a reference, then delete them. In `docs/`, some links point to files that are not in this repository.
+`AGENTS.example.md` and the `example/` folders in `context/` and `docs/` show finished documents from other projects. Use them as a reference, then delete them. The documents in `docs/` mention files of the original project that are not included here.
 
 ## What is included
 
@@ -70,6 +70,7 @@ To see the whole flow, follow the example: [raw transcript](<context/bronze/exam
 | [`spec-template.md`](.claude/skills/team-practices/references/spec-template.md), in `team-practices` | Write the spec of a feature or change. Specs are saved in `docs/specs/` |
 | [`docs/project/`](docs/project/) | Document the project (`README.md`), each model (`xxx_semantic_model.md`) and each report (`xxx_report.md`) |
 | [`context/open_topics.md`](context/open_topics.md) | Track open questions |
+| [`prompts/`](prompts/README.md) | Copy a ready prompt for a frequent request: review a page, investigate a wrong number, check the impact of a change |
 | [`.github/commit_template.md`](.github/commit_template.md) | Write commit messages in one pattern. The team chooses: by project part (`model`, `measures`, `report`...) or Conventional Commits (`feat`, `fix`...) |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | Describe a pull request: what changed, impact, validation, screenshots and deployment |
 
@@ -97,9 +98,9 @@ Some tasks, such as designing report pages, rely on Microsoft's own skills. They
 | [`scripts/bpa/bpa.ps1`](scripts/bpa/bpa.ps1) | Checks models and reports against best practice rules. **Windows only** | `bpa.yml` |
 | [`scripts/deploy.py`](scripts/deploy.py) | Deploys the models and reports in `src/` to a Fabric workspace | `deploy.yml` |
 | [`scripts/refresh.py`](scripts/refresh.py) | Refreshes the deployed models | `deploy.yml` |
-| [`scripts/test-data.py`](scripts/test-data.py) | **Optional.** Runs the `Tests.Run` function in every deployed model. You write that function in your model, e.g. with [PQL.Assert](https://daxlib.org/package/PQL.Assert): without it, the script fails | `test-data.yml` |
+| [`scripts/test-data.py`](scripts/test-data.py) | Checks that every measure of the deployed models evaluates, and runs the `Tests.Run` function of the models that have one. A model without it gives a warning. Template and instructions: [`scripts/tests/`](scripts/tests/README.md) | `test-data.yml` |
 
-- `pr-validation.yml` chains them: BPA → deploy and refresh → tests. **It deploys to the development workspace** on every non-draft pull request to `main` that changes `src/`.
+- `pr-validation.yml` chains them: BPA → deploy and refresh → tests. **It deploys to the development workspace** on every non-draft pull request to `main` that changes `src/`. Runs wait for each other, because the workspace is shared. Pull requests from forks only run BPA. A manual run only deploys if you tick `deploy`.
 - `copilot-setup-steps.yml` prepares the environment for the GitHub Copilot cloud agent.
 
 **BPA tools:** Tabular Editor and FAB Inspector are not in this repository. `bpa.ps1` downloads them to `scripts/bpa/_tools/` (about 50 MB) the first time it runs, so that run needs internet access. The folder is in `.gitignore`: do not commit it. To update the tools, delete the folder and run the script again.
@@ -148,7 +149,7 @@ The names are always `powerbi-authoring-local` and `powerbi-authoring-remote`: `
 
 ### 1. Select
 
-Copy this repository and delete what you will not use. For example, a team that does not deploy from code can drop `deploy.py`, `refresh.py`, `test-data.py` and their workflows. If you remove a skill, also remove it from the tables in `AGENTS.template.md` and `team-practices`.
+Copy this repository and delete what you will not use. For example, a team that does not deploy from code can drop `deploy.py`, `refresh.py`, `test-data.py` and their workflows. `pr-validation.yml` calls `bpa.yml`, `deploy.yml` and `test-data.yml`: remove the matching job there too, or GitHub rejects the workflow. If you remove a skill, also remove it from the tables in `AGENTS.template.md` and `team-practices`.
 
 ### 2. Adapt
 

@@ -26,7 +26,7 @@ Use the standard report page selector to move between pages. No custom navigatio
 
 ### Sales
 
-![sales-overview - Sales](assets/sales-overview/sales.png)
+*Image not included in this example: sales-overview - Sales*
 
 The page combines a summary strip, date selector, two product breakdowns, a store/month bubble chart and a full-width time trend. The captured view has populated visuals, a collapsed filter pane and a visible date range of January 1, 2017 to December 31, 2021. These are capture-time observations, not a saved categorical filter selection or a promise of sales on every date.
 
@@ -85,7 +85,7 @@ The screenshot shows chart scrollbars and truncated store labels, a truncated bu
 
 ### KPI
 
-![sales-overview - KPI](assets/sales-overview/kpi.png)
+*Image not included in this example: sales-overview - KPI*
 
 This page contains a heading and one matrix titled **KPI table**. It supports a detailed financial comparison across product categories and calendar years. It does not contain target-based KPI indicators or variance-to-target calculations.
 

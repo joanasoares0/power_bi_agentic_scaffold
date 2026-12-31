@@ -22,7 +22,7 @@
 
 ### [Page name]
 
-![Report page screenshot](./assets/[image].png)
+`![Report page screenshot](./assets/<image>.png)`
 
 [What the page shows and what the captured state illustrates.]
 

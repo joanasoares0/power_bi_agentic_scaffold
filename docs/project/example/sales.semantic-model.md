@@ -358,7 +358,7 @@ The original documentation inspection was offline. The returning-customer implem
 
 ## Customer Classification Tests
 
-The [returning-customer spec](../specs/returning-customers-202610.md) defines the approved behavior. [Tests.Run](../../src/sales.SemanticModel/definition/functions.tmdl) now has 36 assertions: the original four remain unchanged and 32 cover returning customers, supporting fixtures and reconciliation.
+The [returning-customer spec](../../specs/example/returning-customers-202610.md) defines the approved behavior. Tests.Run now has 36 assertions: the original four remain unchanged and 32 cover returning customers, supporting fixtures and reconciliation.
 
 Run `python scripts\test-data.py` from the repository root against the configured development workspace. All 36 assertions returned boolean true after deployment and refresh. Coverage includes single-brand first and repeat purchases, selected and excluded brands/categories, multiple same-day rows, periods containing first and later purchases, non-contiguous date selections, blank versus zero, and date/month/customer/category-brand rows and totals.
 
@@ -368,7 +368,7 @@ During the returning-customer implementation, local BPA reported 72 existing des
 
 ## Local BPA Remediation, 2026-11-05
 
-The [approved remediation](../specs/bpa-remediation-202611.md) resolved all 74 current sales model findings. Added the 72 missing descriptions and disabled unused MDX attribute hierarchies for the hidden Quantity and Net Price columns. Descriptions document the existing calculations and source behavior, including the nonstandard fiscal-quarter labels, filter-dependent customer classification and absence of exchange-rate conversion.
+The approved remediation resolved all 74 current sales model findings. Added the 72 missing descriptions and disabled unused MDX attribute hierarchies for the hidden Quantity and Net Price columns. Descriptions document the existing calculations and source behavior, including the nonstandard fiscal-quarter labels, filter-dependent customer classification and absence of exchange-rate conversion.
 
 The saved local definition loads successfully with five tables, 63 columns, 15 measures and four relationships. Running `& .\scripts\bpa\bpa.ps1 -src @('.\src')` reported no model violations. Both dependent reports retained passing BPA results: customer-comparison 11 and sales-overview 17.
 

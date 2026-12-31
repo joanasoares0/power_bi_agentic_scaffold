@@ -11,16 +11,16 @@ Add `Sales[# Returning Customers]` to the sales semantic model, following the cl
 - Keep unchanged: Existing measures, existing tests, data sources, schema, relationships, report definitions.
 
 ## Approach
-The existing measures live in [Sales.tmdl](../../src/sales.SemanticModel/definition/tables/Sales.tmdl). `# Customers (w/ Sales)` counts distinct sales customer keys. `# New Customers` derives first-purchase dates using `ALLSELECTED` on Customer and Calendar, clears the Calendar Date filter during that calculation, then applies customer/date lineage with `TREATAS` and `KEEPFILTERS`. Product, category, brand and other remaining filters still affect that classification; it is not an unconditional lifetime-first-purchase definition.
+The existing measures live in Sales.tmdl. `# Customers (w/ Sales)` counts distinct sales customer keys. `# New Customers` derives first-purchase dates using `ALLSELECTED` on Customer and Calendar, clears the Calendar Date filter during that calculation, then applies customer/date lineage with `TREATAS` and `KEEPFILTERS`. Product, category, brand and other remaining filters still affect that classification; it is not an unconditional lifetime-first-purchase definition.
 
 Implement `# Returning Customers` as the difference between `# Customers (w/ Sales)` and `# New Customers`, reusing both measures rather than copying their first-purchase logic. The developer confirmed that a customer counted as new in a period must not also count as returning in that period, even if they purchase again. Evaluate totals in their own filter context, not as sums of daily or monthly counts.
 
 Match the existing customer measures: home table `Sales`, integer format `#,##0`, no display folder. Add a description explaining the complementary definition and inherited filter scope. Return blank when there are no customers with sales, and zero when all customers with sales are new. No new data source or stored first-purchase column is needed.
 
-Extend `Tests.Run` in [functions.tmdl](../../src/sales.SemanticModel/definition/functions.tmdl) using the existing PQL assertions. Reuse its customer/category/brand/date fixtures after confirming their sales history during implementation. Only the two single-brand assertions exist in the source; add multi-brand coverage using those same customers.
+Extend `Tests.Run` in functions.tmdl using the existing PQL assertions. Reuse its customer/category/brand/date fixtures after confirming their sales history during implementation. Only the two single-brand assertions exist in the source; add multi-brand coverage using those same customers.
 
 ## Team rules
-- Applies: [Semantic model rules](../../.agents/skills/team-practices/references/rules/semantic-model-rules.md). Keep the star schema unchanged, place the explicit measure in the fact table it describes, match existing naming and add tests in `Tests.Run`.
+- Applies: Semantic model rules. Keep the star schema unchanged, place the explicit measure in the fact table it describes, match existing naming and add tests in `Tests.Run`.
 - Deviations: None planned. The retired `team-rules` skill is absent from the working tree; use the rules provided by `team-practices`.
 
 ## Acceptance checks
@@ -65,9 +65,9 @@ Baseline and post-refresh customer counts are identical:
 
 The grand total is intentionally not the sum of yearly returning counts. For customer 102075 with only 2017-06-27 and 2019-12-04 selected, returning counts are zero and one on the date rows, but zero at the total.
 
-Local BPA command `& .\scripts\bpa\bpa.ps1 -src @('.\src')` analyzed `sales.SemanticModel` and `sales-overview.Report` using [semantic-model rules](../../scripts/bpa/bpa-rules-semanticmodel.json) and [report rules](../../scripts/bpa/bpa-rules-report.json). Exit status was zero. There were 72 existing severity-2 `PROVIDE_DESCRIPTIONS_FOR_TABLES_MEASURES_AND_COLUMNS` warnings on five tables, 14 existing measures and 53 visible columns. No violations affected the new measure. Existing unrelated findings were not changed.
+Local BPA command `& .\scripts\bpa\bpa.ps1 -src @('.\src')` analyzed `sales.SemanticModel` and `sales-overview.Report` using [semantic-model rules](../../../scripts/bpa/bpa-rules-semanticmodel.json) and [report rules](../../../scripts/bpa/bpa-rules-report.json). Exit status was zero. There were 72 existing severity-2 `PROVIDE_DESCRIPTIONS_FOR_TABLES_MEASURES_AND_COLUMNS` warnings on five tables, 14 existing measures and 53 visible columns. No violations affected the new measure. Existing unrelated findings were not changed.
 
-Updated the [model documentation](../project/sales.semantic-model.md) and [artifact catalog](../project/README.md), including the current test and refresh commands. Both artifacts retain one document; report screenshots were unchanged. The catalog's pre-existing link to the absent semantic-model-descriptions spec remains outside scope. Desktop reload, key uniqueness and security were not tested because they are outside this measure-only change; live correctness was verified in Fabric DEV.
+Updated the [model documentation](../../project/example/sales.semantic-model.md) and [artifact catalog](../../project/example/README.md), including the current test and refresh commands. Both artifacts retain one document; report screenshots were unchanged. The catalog's pre-existing link to the absent semantic-model-descriptions spec remains outside scope. Desktop reload, key uniqueness and security were not tested because they are outside this measure-only change; live correctness was verified in Fabric DEV.
 
 ## Change log
 - 2026-10-30: Developer approved implementation, local BPA, deployment to the configured Fabric development workspace, refresh and live tests. Confirmed both customer histories and captured the existing four passing assertions and customer-count baseline before changes.

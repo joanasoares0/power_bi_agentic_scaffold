@@ -8,12 +8,13 @@ This scaffold builds on work shared by the Power BI community. Thank you to ever
 | --- | --- | --- |
 | **Rui Romano** | [pbi-dev-factory](https://github.com/RuiRomano/pbi-dev-factory/tree/main) | Examples and boilerplate code (see below), and the spec → review → implement → test way of working |
 | **Ana Leticia Sampaio** | [workshop_Powerbi_IA](https://github.com/analeticiasampaio/workshop_Powerbi_IA/tree/main) | The bronze → silver → `AGENTS.md` flow, and the basis for most of the skills (see below) |
-| **Data Learners** (Antonio Bennati) | [Members area](https://datalearners.com.br/area-de-membros) (in Portuguese, login required) | Reference for data visualization skills |
+| **Data Learners** (Antonio Bennati) | [Members area](https://datalearners.com.br/area-de-membros) (in Portuguese, login required) | The custom visual skills (see below) |
 | **iuricode** | [padroes-de-commits](https://github.com/iuricode/padroes-de-commits) (MIT License) | The format, types and emojis in `.github/commit_template.md`, translated to English, with an alternative set of types for Power BI |
 
 ### From pbi-dev-factory
 
-- **Copied, changing only the workspace name:** `scripts/`, `.github/workflows/`, `.env.example`, `src/parameter.yml`, and the examples in `docs/project/example/` and `docs/specs/example/`.
+- **Copied, with small changes** (workspace name, links, severity of two BPA rules): `scripts/`, `.github/workflows/`, `.env.example`, `src/parameter.yml`, and the examples in `docs/project/example/` and `docs/specs/example/`.
+- **Extended here:** `scripts/test-data.py`, `bpa.yml` and `pr-validation.yml`. The `Tests.Run` convention comes from the original; `scripts/tests/` was written for this scaffold.
 - **Adapted:** `.gitignore`, the `team-practices` skill, the documentation and spec templates in `docs/`, and parts of `AGENTS.template.md`.
 
 ### From workshop_Powerbi_IA
@@ -32,6 +33,14 @@ This scaffold builds on work shared by the Power BI community. Thank you to ever
 | `report-theme` | `tema-relatorio` |
 | `model-audit` | `auditoria-modelo` |
 | `model-documentation` | `documentacao-modelo` |
+
+### From Data Learners
+
+- **Skills:** `html-deneb-visuals` and `dashboard-premium-powerbi`, including their `references/` folders.
+
+### Origin to confirm
+
+- `.claude/skills/dax-measures/references/dax-patterns.md`: source not confirmed yet. Confirm it before making this repository public.
 
 ### From padroes-de-commits
 
