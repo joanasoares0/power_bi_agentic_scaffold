@@ -30,6 +30,7 @@ A weekly and monthly view of seven cinemas, so that management, finance and oper
 
 ## Open items
 
+- **KPIs that could be added:** [KPI gap analysis](kpi_gap_analysis.md). It starts with the lack of quality KPIs.
 - **M06 Average Ticket Price:** per ticket sold or per person who came?
 - **M09 Active Members:** a visit in the last 6 or 12 months? Waiting for marketing.
 - **Budget in an open month:** no method agreed. Only closed months are compared.

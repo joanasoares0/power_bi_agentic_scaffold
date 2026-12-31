@@ -26,4 +26,5 @@
 
 ## Open items
 
+- **KPIs that could be added:** [KPI gap analysis](kpi_gap_analysis.md)
 - <measures still Pending, with the question, and what is out of scope>
