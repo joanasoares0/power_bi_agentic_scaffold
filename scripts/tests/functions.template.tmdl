@@ -1,0 +1,42 @@
+/// One test row. BLANK and zero are different results.
+function 'Tests.IsEqual' =
+		(testName : STRING, expected : DOUBLE, actual : DOUBLE, tolerance : DOUBLE) =>
+			ROW (
+			    "TestName", testName,
+			    "Expected", expected,
+			    "Actual", actual,
+			    "Passed", ISBLANK ( expected ) = ISBLANK ( actual ) && ABS ( expected - actual ) <= tolerance
+			)
+
+/// Data tests of this model, run by scripts/test-data.py. One row per test.
+function 'Tests.Run' =
+		() =>
+			UNION (
+			    // Repeat for each dimension
+			    Tests.IsEqual (
+			        "dim_table: the key is unique and not blank",
+			        COUNTROWS ( 'dim_table' ),
+			        DISTINCTCOUNTNOBLANK ( 'dim_table'[key_column] ),
+			        0
+			    ),
+			    // Repeat for each active relationship
+			    Tests.IsEqual (
+			        "fact_table: every row has a match in dim_table",
+			        0,
+			        COUNTROWS ( FILTER ( 'fact_table', ISBLANK ( RELATED ( 'dim_table'[key_column] ) ) ) ) + 0,
+			        0
+			    ),
+			    Tests.IsEqual (
+			        "Calendar: no missing days",
+			        DATEDIFF ( MIN ( 'Calendar'[Date] ), MAX ( 'Calendar'[Date] ), DAY ) + 1,
+			        COUNTROWS ( 'Calendar' ),
+			        0
+			    ),
+			    // The number the business trusts: acceptance criterion in AGENTS.md
+			    Tests.IsEqual (
+			        "measure_name: matches the reference value of 2025",
+			        123456.78,
+			        CALCULATE ( [measure_name], 'Calendar'[Year] = 2025 ),
+			        0.01
+			    )
+			)
