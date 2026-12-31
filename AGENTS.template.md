@@ -95,7 +95,7 @@ One place for the limits used by colors, status words and alerts.
 
 ## Team conventions
 
-**Read [`CONVENTIONS.md`](CONVENTIONS.md) together with this file.** It records how this team builds: Fabric IQ, where measures live, table names, embedding, slicers or filter pane, formats and way of working.
+**Read `CONVENTIONS.md` together with this file.** It records how this team builds: Fabric IQ, where measures live, table names, embedding, slicers or filter pane, formats and way of working.
 
 - For Claude Code to load it automatically with this file, keep this import: @CONVENTIONS.md
 - If the file does not exist, or a kickoff decision is still `<to decide>`, ask before doing work that depends on it.
@@ -124,7 +124,7 @@ One place for the limits used by colors, status words and alerts.
 | Task                                                     | Use                                             |
 | -------------------------------------------------------- | ----------------------------------------------- |
 | Model in Power BI Desktop or in a local PBIP/TMDL folder | `powerbi-authoring-local` (MCP)               |
-| Model published in a Fabric workspace                    | `powerbi-authoring-remote` (MCP), for reading and testing |
+| Model published in a Fabric workspace                    | Publish from `src/` with the scripts below. `powerbi-authoring-remote` (MCP) only if the team chose it, to read and test |
 | Quality check (BPA), Windows only                        | `.\scripts\bpa\bpa.ps1 -src @('.\src')`     |
 | Deploy / refresh / data tests                            | `python scripts/deploy.py` / `python scripts/refresh.py` / `python scripts/test-data.py`, from the repository root |
 
@@ -133,9 +133,9 @@ One place for the limits used by colors, status words and alerts.
 
 ### Tool routing
 
-- Use `powerbi-authoring-remote` when authoring against semantic models in Fabric workspaces. The repository is still the source of truth (golden rule 5): bring every change back to `src/`.
-- Use `powerbi-authoring-local` when authoring against semantic models in Power BI Desktop or a PBIP TMDL folder (`src/*.SemanticModel/definition`).
-- Use only the server chosen in `CONVENTIONS.md`, row "MCP server". The default is local, declared in `.mcp.json`.
+- **Default: `powerbi-authoring-local`**, declared in `.mcp.json`, for models in Power BI Desktop or in a PBIP TMDL folder (`src/*.SemanticModel/definition`).
+- **Another option: `powerbi-authoring-remote`**, for models published in Fabric. Use it only if `CONVENTIONS.md`, row "MCP server", says so. The repository is still the source of truth (golden rule 5): changes are made in `src/` and published from there.
+- **No MCP** (e.g. on a Mac, where the local server does not run): edit the TMDL files with Desktop closed.
 - Microsoft's plugins register both servers as `powerbi-modeling-mcp`: the local one comes with `powerbi-authoring`, the remote one with `fabric-skills`. If only that name is available, check which of the two it is before using it. See [`docs/mcp-setup.md`](docs/mcp-setup.md).
 - **The local server can also change published models.** Confirm which model is connected before any change.
 
@@ -152,7 +152,7 @@ One place for the limits used by colors, status words and alerts.
 - **Ensure the [`team-practices`](.claude/skills/team-practices/SKILL.md) are applied**, together with `CONVENTIONS.md`. Especially:
   - **Semantic model developments:** the [modeling standards](.claude/skills/data-modeling/references/modeling-standards.md) and the [DAX standards](.claude/skills/dax-measures/references/dax-standards.md).
   - **Report developments:** the [report rules](.claude/skills/team-practices/references/report-rules.md).
-- **Check that tests and validation evidence cover the spec acceptance checks** ([testing rules](.claude/skills/team-practices/references/testing-and-delivery-rules.md)). E.g. new measures should implement `Tests.Run` assertions, which `scripts/test-data.py` runs.
+- **Check that tests and validation evidence cover the spec acceptance checks** ([testing rules](.claude/skills/team-practices/references/testing-and-delivery-rules.md)). E.g. new measures should implement `Tests.Run` assertions, which `scripts/test-data.py` runs: see [`scripts/tests/`](scripts/tests/README.md).
 - **Keep review read-only.** Do not modify files, deploy artifacts or refresh data. Focus findings on issues introduced or worsened by the changes; do not request unrelated cleanup or redesign.
 - **Ground each finding** in the changed code and the specific spec requirement or team rule it violates. Explain the impact and a concrete correction.
 

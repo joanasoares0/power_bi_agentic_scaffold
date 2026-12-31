@@ -80,6 +80,8 @@ The rules in `scripts/bpa/` came from another project, and some contradict the s
 | `PERCENTAGE_FORMATTING` | Accepts only `#,0.0%;-#,0.0%;#,0.0%`. The skills use `0.0%` | Which format for percentages? | Replace the accepted format |
 | `FIRST_LETTER_OF_OBJECTS_MUST_BE_CAPITALIZED` | Flags `fact_` and `dim_` | Follows from K3. Only option A conflicts | Leave tables with those prefixes out of the rule |
 | `ENSURE_TABLES_HAVE_RELATIONSHIPS` | Flags `_Measures` | Follows from K2. Only a `_Measures` table conflicts | Leave `_Measures` out of the rule |
+| `ENSURE_THEME_COLOURS` | Flags any fixed color (`#hex`) in a visual. The Deneb templates have some. It is a **warning**: it shows up, and does not fail the pull request | Are Deneb visuals used? | Keep it as a warning and accept those findings. If no custom visuals are used, change `logType` to `error` |
+| `PROVIDE_FORMAT_STRING_FOR_MEASURES` | Flags measures with no format. Color, status and HTML measures (`Type = Presentation`) return text and have none. Also a **warning** (`Severity` 2) | Are there Presentation measures? | Keep it as a warning. If there are none, change `Severity` to `3` |
 | `ENSURE_ALTTEXT` | Disabled, while `model-audit` (REP09) asks for alt text | Is alt text required? | If yes, enable the rule. If not, remove REP09 |
 
 - This table lists the known conflicts. **Compare the remaining rules** with `CONVENTIONS.md` and the skills too, and add what you find.
@@ -99,7 +101,7 @@ Then, with the answers:
 
 - **Record the choice** in `CONVENTIONS.md`, row "CI/CD".
 - **`src/parameter.yml`:** it only works with `fabric-cicd`. Put it in the plan as **Remove** if the team does not deploy with `fabric-cicd`, or if no value changes between environments. Otherwise, adapt it.
-- **`deploy.py`, `refresh.py` and `.github/workflows/`:** in the plan, remove those the choice makes unnecessary. If `deploy.yml` goes, `pr-validation.yml` must be adapted or removed: it calls it.
+- **`deploy.py`, `refresh.py` and `.github/workflows/`:** in the plan, remove those the choice makes unnecessary. `pr-validation.yml` calls `bpa.yml`, `deploy.yml` and `test-data.yml`. If one of them goes, remove its job there too, with the `needs` that points to it: otherwise GitHub rejects the whole workflow.
 - **If the team has not decided:** record it as open, and remove nothing.
 
 The removals follow Step 4: listed, confirmed and only then deleted.
@@ -130,7 +132,7 @@ Go through every item:
 | `scripts/bpa/` | Someone can run Windows, or CI uses a Windows runner | The rules settled in block 5 |
 | `deploy.py`, `refresh.py` | Deploying from code to Fabric | Item types, workspace, authentication |
 | `src/parameter.yml` | Optional. The team deploys with `fabric-cicd` **and** values change between environments. If not, remove it (block 9) | Parameter names and the value per environment. The keys (`DEV`, `PRD`) must match `ENVIRONMENT` in `.env` and in the workflows. No secrets |
-| `test-data.py` | The model has a `Tests.Run` function. Optional | The function name and how results are read |
+| `test-data.py`, `scripts/tests/` | The team deploys to Fabric. It checks that every measure evaluates, with nothing to write. `Tests.Run` adds the team's own tests | Whether tests are required (`REQUIRE_TESTS`), and who writes the first ones. See `scripts/tests/README.md` |
 | `.github/workflows/` | The code is on GitHub | Workspace, environment, triggers. `pr-validation.yml` deploys on every pull request that changes `src/`: ask whether the team wants that |
 | `.github/commit_template.md` | Always | Keep only the chosen option. With option B, convert every message suggested in the skills (search for `commit` in `.claude/skills/`), and the types in the `commit-msg` hook if it is used |
 | `.claude/hooks/` | The team wants rules enforced, not only written | Python command, limits. Remove the examples nobody chose |

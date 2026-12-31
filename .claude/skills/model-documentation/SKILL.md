@@ -86,7 +86,7 @@ One section per catalog folder (e.g. Volume, Revenue, Customers, Targets, Growth
 ````
 
 - The **text** comes from the catalog. The **DAX** comes from the TMDL (it is what actually runs).
-- A measure in the model with no catalog row, or an approved row with no measure in the model: **do not hide it**. List it in a final section, "Differences between catalog and model".
+- A measure in the model with no catalog row, or a row with `Status` `Approved`, `Created` or `Validated` and no measure in the model: **do not hide it**. List it in a final section, "Differences between catalog and model".
 
 ### `report.md`
 

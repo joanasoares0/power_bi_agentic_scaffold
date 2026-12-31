@@ -30,7 +30,7 @@ RETURN
 | `x / y` between measures | `DIVIDE ( x, y )` |
 | `1 - DIVIDE ( x, y )` | `DIVIDE ( y - x, y )`, which stays blank when there is no base |
 | `FILTER` over a whole table | A filter on the column, with `KEEPFILTERS` to respect the user's selection |
-| `ALL` to clear filters | `REMOVEFILTERS` |
+| `ALL` to clear filters inside `CALCULATE` | `REMOVEFILTERS`. Where a table is needed (`RANKX`, `FILTER`, `COUNTROWS`), keep `ALL`: `REMOVEFILTERS` does not return one |
 | `IF ( HASONEVALUE (...), VALUES (...) )` | `SELECTEDVALUE` |
 | `INTERSECT` for a virtual relationship | `TREATAS` |
 | `IFERROR`, `ISERROR` | `DIVIDE` or an explicit check |

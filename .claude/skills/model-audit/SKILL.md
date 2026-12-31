@@ -92,7 +92,7 @@ Each rule has an ID, a severity and who fixes it.
 | DAX01 | Measures where decision K2 says: **linked to Fabric IQ** → in the tables they describe, with no `_Measures` table; **not linked** → all in `_Measures` | Error if linked to Fabric IQ, otherwise Warning | `dax-measures` |
 | DAX02 | Every measure has a description (`///`), `displayFolder` and `formatString` | Warning | `dax-measures` |
 | DAX03 | Every measure has the annotation with the catalog ID, and the ID exists in the catalog | Warning | `dax-measures` |
-| DAX04 | No measure created with `Status = Pending` in the catalog, and no measure outside the catalog | Error | `bus-matrix` → `dax-measures` |
+| DAX04 | No measure in the model that is outside the catalog, or `Pending` without an `In review since` note in `Notes` (with the note, see DAX20) | Error | `bus-matrix` → `dax-measures` |
 | DAX05 | Name, folder and format equal to the catalog's | Warning | `dax-measures` |
 | DAX06 | Division with `DIVIDE`, never with `/` between measures | Warning | catalog → `dax-measures` |
 | DAX07 | No `IFERROR` / `ISERROR` | Warning | catalog → `dax-measures` |
@@ -108,6 +108,7 @@ Each rule has an ID, a severity and who fixes it.
 | DAX17 | No `1 - x / y`, no `EVALUATEANDLOG`, `TREATAS` instead of `INTERSECT` | Warning | catalog → `dax-measures` |
 | DAX18 | Color and status measures handle blank and use the thresholds in `AGENTS.md` | Warning | catalog → `dax-measures` |
 | DAX19 | `REMOVEFILTERS`, `ALL` or `ALLSELECTED` only where the description explains why | Warning | catalog → `dax-measures` |
+| DAX20 | `Status` in the catalog matches the model: `Created` and `Validated` exist in it, no `Approved` measure is waiting without a reason, and none in the model still has an older definition (`Approved`, or `Pending` with an `In review since` note) | Warning | `Pending`: `bus-matrix`. Others: `dax-measures` |
 
 - "catalog → `dax-measures`" means: fix the DAX in the catalog first (`bus-matrix` skill) and only then in the model.
 

@@ -134,6 +134,19 @@ Filling rules:
 - **Reference Value:** only numbers approved in the sources. Do not invent others: they come in at the validation step.
 - **Personal data never appears in the catalog.** Only the rule.
 
+### The life of a measure (`Status`)
+
+| Status | Means | Who sets it |
+|---|---|---|
+| `Pending` | The definition is missing, not approved, or in review after a change | `bus-matrix`, when the row is added or its definition changes |
+| `Approved` | The business approved the definition. Not in the model yet, or in the model with an older definition | `bus-matrix`, after approval |
+| `Created` | It exists in the model with this definition | `dax-measures`, after creating it |
+| `Validated` | Its numbers were compared with an independent source, and a person confirmed them | `dax-measures`, after that confirmation |
+
+- **The definition or the calculation changes:** the row goes back to `Pending`, and to `Approved` once approved. The measure in the model is then updated.
+- **If that measure is already in the model,** add to `Notes`: `In review since YYYY-MM-DD: <what changed>`. Remove it on approval. `model-audit` uses it to tell a measure in review from one created without approval.
+- Every change of status regenerates the Excel.
+
 ## CSV format
 
 - Separator `;` and **UTF-8 with BOM** encoding, so that Excel opens the right columns and accented characters in locales with a decimal comma. In locales with a decimal point, `,` may be used instead (pass `--delimiter ","` to the script).

@@ -10,7 +10,7 @@ The team's rules for proving and publishing work. The technical how-to is in Mic
 - **Never adjust a measure until it matches a number nobody verified.** Never weaken a test to make it pass.
 - Queries are aggregated. No rows about people.
 - Security: test each role and a user with no role, who must see nothing.
-- If the project has data tests (e.g. `Tests.Run()`), every new measure gets one.
+- If the project has data tests (`Tests.Run`), every new measure gets one. How to write them: `scripts/tests/README.md`.
 - Show the result as **Measure | Filter | Expected | Obtained | Match?**, and list what was not tested.
 
 ## Performance

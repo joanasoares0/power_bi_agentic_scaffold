@@ -87,15 +87,18 @@ RETURN
 ## Ranking that keeps its universe
 
 ```dax
-Store Rank =
+Rank =
 IF (
-    HASONEVALUE ( 'dim_store'[Store] ) && NOT ISBLANK ( [Invoiced Revenue] ),
-    RANKX ( REMOVEFILTERS ( 'dim_store'[Store] ), [Invoiced Revenue], , DESC, DENSE )
+    HASONEVALUE ( 'dim_table'[column_name] ) && NOT ISBLANK ( [measure_name] ),
+    RANKX ( ALL ( 'dim_table'[column_name] ), [measure_name], , DESC, DENSE )
 )
 ```
 
-- The position does not become #1 when one store is selected.
-- State the universe in the title: among all stores, or only those of the region?
+- Replace `dim_table`, `column_name` and `measure_name` with the real names.
+- `ALL` here, not `REMOVEFILTERS`: `RANKX` needs a table, and `REMOVEFILTERS` does not return one.
+- If the column is sorted by another one, include both: `ALL ( 'dim_table'[column_name], 'dim_table'[sort_column] )`.
+- The position does not become #1 when one item is selected.
+- State the universe in the title: among all items, or only those of the region?
 
 ## Customer value (LTV)
 

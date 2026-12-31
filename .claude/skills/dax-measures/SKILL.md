@@ -20,6 +20,8 @@ Read `AGENTS.md` before starting. If the catalog and `AGENTS.md` disagree, **sto
 
 ## Before creating
 
+> These steps are written for the **local** MCP server, the default of this scaffold. No MCP, or the remote server: see [Without the local MCP server](#without-the-local-mcp-server).
+
 1. **With MCP, Power BI Desktop must be open**, with the project's `.pbip` loaded and refreshed.
    - MCP writes to the model in Desktop; the TMDL files only change when the person **saves** (Ctrl+S).
    - Do not edit the `.tmdl` files by hand while Desktop is open.
@@ -40,7 +42,9 @@ Read `AGENTS.md` before starting. If the catalog and `AGENTS.md` disagree, **sto
 
 | Situation in the catalog | What to do |
 |---|---|
-| `Status = Approved` | Goes into the plan |
+| `Status = Approved` | Goes into the plan: create it, or update it if it already exists in the model |
+| `Status = Created` | Already in the model. Do not touch it. If it was never validated, offer to do it |
+| `Status = Validated` | Done. Do not touch it. To change it, the definition goes through `bus-matrix` first |
 | `Status = Pending` | **Do not create.** Goes to "I need your confirmation", with the question from the `Notes` column |
 | Approved measure that depends on a pending one | Also waits, and say why |
 | Item that is not in the catalog (a "Current" item in the calculation group, a measure "that would be useful") | Do not create. Suggest adding it to the catalog through the `bus-matrix` skill |
@@ -179,19 +183,50 @@ SUMMARIZECOLUMNS (
 )
 ```
 
-## When there is no MCP
+## Without the local MCP server
 
-- Deliver a TMDL block ready to paste into the TMDL view, inside the host table (Step 2):
+The catalog, the phases and the gate stay the same. Only the way of writing changes.
+
+### No MCP: edit the TMDL files
+
+1. **Power BI Desktop must be closed.** Its next save would overwrite the files.
+2. Write each measure in the file of its host table (Step 2), following the TMDL rules in `data-modeling` (`references/changing-a-model.md`):
 
 ```tmdl
 	/// <business definition from the catalog>
 	measure 'Average Ticket' = DIVIDE ( [Invoiced Revenue], [Orders] )
 		formatString: #,0.00
 		displayFolder: Revenue
+
+		annotation CatalogID = M06
 ```
 
-- Offer the DAX on its own too, for whoever creates it by hand.
-- Say that it was **not validated**, and give the query to test it.
+3. If the host table is `_Measures` and it does not exist, create `tables/_Measures.tmdl` with the measures inside, and add `ref table _Measures` to `model.tmdl`:
+
+```tmdl
+/// Measures-only table. Measures are organized in the measure catalog folders
+table _Measures
+
+	column Measures
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Measures]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Measures", BLANK () )
+```
+
+4. Say that the DAX was **not validated**. Ask the person to open the project in Desktop, refresh it, and run the query of each phase in the DAX query view.
+
+- If the person prefers to keep Desktop open, give the same block to paste into the TMDL view instead.
+
+### Remote MCP server
+
+An option for teams that chose it in `CONVENTIONS.md`, not the default. It only reaches models published in Fabric.
+
+- Edit the TMDL files as above, and use the server to **read and test** the model in the development workspace after publishing it.
+- Change a published model directly only on request, and bring the change back to `src/`: the repository is the source of truth.
 
 ## Gate: how to deliver
 
@@ -208,4 +243,7 @@ SUMMARIZECOLUMNS (
 1. Ask the person to **save in Desktop** (Ctrl+S): that is what writes the PBIP's TMDL.
 2. Ask the person to check the **Git diff**: measures appear in the file of their host table (`tables/_Measures.tmdl` or the fact's file); calculated columns in their table's file; the calculation group in a new file in `tables/`. Check that no measure appeared outside the catalog or outside its host table.
 3. Ask the person to check **one number in a visual**: a card with the acceptance-criterion measure, with its filter, against the reference value in `AGENTS.md`.
-4. Suggest the commit: `:abacus: measures: add calculated columns, approved measures and Period Comparison group`.
+4. **Update `Status` in the catalog**, the only column this skill changes there, and regenerate the Excel (`bus-matrix`, "The Excel for the business"):
+   - `Created`: the measure is in the saved TMDL files, with no error.
+   - `Validated`: its numbers matched an independent source, and the person confirmed it. Never set it on your own. A measure with nothing to compare with stays `Created`.
+5. Suggest the commit: `:abacus: measures: add calculated columns, approved measures and Period Comparison group`.
